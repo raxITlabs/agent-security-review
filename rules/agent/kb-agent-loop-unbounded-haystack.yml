@@ -1,0 +1,44 @@
+id: scope.kb.agent-loop-unbounded-haystack
+language: python
+severity: info
+message: |-
+  A Haystack Agent sets max_agent_steps, or a Haystack Pipeline sets max_runs_per_component, to
+  1000 or more (or to sys.maxsize or infinity). These are Haystack's caps on how many LLM and
+  tool rounds an agent takes and how often a component can rerun in a loop; raising them this
+  far lets a looping agent run up cost and load.
+  Architectural fix: keep the cap near the number of steps the task needs (the defaults are 100)
+  and add a per-run cost or token budget (Shift 1, Scope).
+metadata:
+  owasp_agentic: [ASI08]
+  kb:
+    detection_key: agent_loop_unbounded
+    control_activities: [D003.2]
+    control_ids: [RAX-C-0031]
+    origin: kb-backfill
+  shift: scope
+  component: agent
+  confidence: medium
+  framework: haystack-agent-steps
+  references:
+    - https://docs.haystack.deepset.ai/docs/agent
+    - https://docs.haystack.deepset.ai/docs/pipelines
+rule:
+  kind: call
+  all:
+    - has:
+        field: arguments
+        kind: argument_list
+        has:
+          kind: keyword_argument
+          all:
+            - has: { field: name, regex: '^(max_agent_steps|max_runs_per_component)$' }
+            - has:
+                field: value
+                regex: '^([0-9]{4,}|[0-9_]{5,}|sys\.maxsize|math\.inf|float\(["'']inf["'']\)|10\s*\*\*\s*[3-9])$'
+    - inside:
+        stopBy: end
+        kind: module
+        has:
+          stopBy: end
+          kind: import_from_statement
+          regex: 'haystack'

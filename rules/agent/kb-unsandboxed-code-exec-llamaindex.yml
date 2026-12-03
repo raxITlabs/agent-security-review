@@ -1,0 +1,34 @@
+id: scope.kb.unsandboxed-code-exec-llamaindex
+language: python
+severity: info
+message: |-
+  The LlamaIndex CodeInterpreterToolSpec is created. Its code_interpreter tool passes
+  model-written Python to subprocess.run with the current interpreter, so the agent runs
+  arbitrary code on the host with the application's files and credentials.
+  Architectural fix: swap it for a sandboxed interpreter tool (a container or a remote sandbox
+  service) that has no access to host secrets (Shift 1, Scope).
+metadata:
+  owasp_agentic: [ASI05]
+  kb:
+    detection_key: unsandboxed_code_exec
+    control_activities: [B006.3]
+    control_ids: [RAX-C-0015]
+    pattern_ids: [PAT-7575073bfd67]
+    origin: kb-backfill
+  shift: scope
+  component: agent
+  confidence: high
+  framework: llamaindex-code-interpreter
+  references:
+    - https://llamahub.ai/l/tools/llama-index-tools-code-interpreter
+rule:
+  kind: call
+  all:
+    - pattern: CodeInterpreterToolSpec($$$)
+    - inside:
+        stopBy: end
+        kind: module
+        has:
+          stopBy: end
+          kind: import_from_statement
+          regex: 'llama_index\.tools\.code_interpreter'

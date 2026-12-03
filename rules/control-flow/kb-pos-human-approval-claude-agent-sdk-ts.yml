@@ -1,0 +1,36 @@
+id: stop.pos.kb.human-approval-claude-agent-sdk-ts
+language: typescript
+severity: info
+message: |-
+  Positive evidence: a Claude Agent SDK for TypeScript query sets a canUseTool callback, so tool
+  calls that are not pre-approved go to your code (or a person) for an allow or deny decision.
+  Architectural fix: none needed; keep canUseTool and do not combine it with bypassPermissions,
+  which skips it (Shift 3, Stop).
+metadata:
+  owasp_agentic: [ASI02]
+  kb:
+    detection_key: tool_call_without_human_approval
+    control_activities: [D003.4]
+    control_ids: [RAX-C-0031]
+    origin: kb-backfill
+  shift: stop
+  component: control-flow
+  confidence: medium
+  framework: claude-agent-sdk-typescript-permissions
+  references:
+    - https://docs.claude.com/en/docs/agent-sdk/permissions
+rule:
+  all:
+    - pattern: query($$$)
+    - has:
+        stopBy: end
+        kind: pair
+        all:
+          - has: { field: key, regex: '^(canUseTool)$' }
+    - inside:
+        stopBy: end
+        kind: program
+        has:
+          stopBy: end
+          kind: import_statement
+          regex: "@anthropic-ai/claude-agent-sdk"

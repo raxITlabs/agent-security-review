@@ -1,0 +1,47 @@
+id: stop.pos.kb.human-approval-vercel-ai-ts
+language: typescript
+severity: info
+message: |-
+  Positive evidence: a Vercel AI SDK tool sets needsApproval, or generateText / streamText sets
+  toolApproval, so the tool call waits for an approval response before it runs.
+  Architectural fix: none needed; keep approval on tools with side effects (Shift 3, Stop).
+metadata:
+  owasp_agentic: [ASI02]
+  kb:
+    detection_key: tool_call_without_human_approval
+    control_activities: [D003.4]
+    control_ids: [RAX-C-0031]
+    origin: kb-backfill
+  shift: stop
+  component: control-flow
+  confidence: medium
+  framework: vercel-ai-sdk-tool-approval
+  references:
+    - https://ai-sdk.dev/docs/ai-sdk-core/tools-and-tool-calling
+rule:
+  any:
+    - all:
+        - pattern: tool($$$)
+        - has:
+            stopBy: end
+            kind: pair
+            all:
+              - has: { field: key, regex: '^(needsApproval)$' }
+              - not:
+                  has: { field: value, regex: '^false$' }
+    - all:
+        - any:
+            - pattern: generateText($$$)
+            - pattern: streamText($$$)
+        - has:
+            stopBy: end
+            kind: pair
+            all:
+              - has: { field: key, regex: '^(toolApproval)$' }
+  inside:
+    stopBy: end
+    kind: program
+    has:
+      stopBy: end
+      kind: import_statement
+      regex: "from\\s+['\"]ai['\"]"

@@ -1,0 +1,37 @@
+id: stop.pos.kb.tool-allowlist-semantic-kernel
+language: python
+severity: info
+message: |-
+  Positive evidence: a Semantic Kernel FunctionChoiceBehavior passes filters with
+  included_plugins or included_functions, so the model is offered only the listed
+  functions instead of every function registered on the kernel.
+  Architectural fix: none needed; keep the include list as narrow as the task allows (Shift 3, Stop).
+metadata:
+  owasp_agentic: [ASI02]
+  kb:
+    detection_key: tool_call_without_allowlist
+    control_activities: [D003.1]
+    control_ids: [RAX-C-0031]
+    origin: kb-backfill
+  shift: stop
+  component: control-flow
+  confidence: high
+  framework: semantic-kernel-function-calling
+  references:
+    - https://learn.microsoft.com/en-us/semantic-kernel/concepts/ai-services/chat-completion/function-calling/function-choice-behaviors
+rule:
+  all:
+    - kind: call
+    - has: { field: function, regex: '^FunctionChoiceBehavior\.(Auto|Required|NoneInvoke)$' }
+    - has:
+        field: arguments
+        has:
+          kind: keyword_argument
+          all:
+            - has: { field: name, regex: '^filters$' }
+            - has:
+                field: value
+                kind: dictionary
+                has:
+                  kind: pair
+                  has: { field: key, regex: '^["''](included_plugins|included_functions)["'']$' }

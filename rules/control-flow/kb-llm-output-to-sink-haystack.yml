@@ -1,0 +1,46 @@
+id: stop.kb.llm-output-to-sink-haystack
+language: python
+severity: info
+message: |-
+  A Haystack ConditionalRouter or OutputAdapter is created with unsafe=True. In unsafe mode the
+  Jinja2 templates are rendered outside the sandbox and their output is turned back into Python
+  objects, which Haystack documents as able to lead to remote code execution when template
+  inputs carry model or user text.
+  Architectural fix: keep unsafe=False and convert values with explicit custom_filters or a small
+  typed component instead (Shift 3, Stop).
+metadata:
+  owasp_agentic: [ASI05]
+  kb:
+    detection_key: llm_output_to_sink
+    control_activities: [C006.1]
+    control_ids: [RAX-C-0025]
+    pattern_ids: [PAT-6c15a3e51e6b]
+    origin: kb-backfill
+  shift: stop
+  component: control-flow
+  confidence: medium
+  framework: haystack-unsafe-templates
+  references:
+    - https://docs.haystack.deepset.ai/docs/conditionalrouter
+    - https://docs.haystack.deepset.ai/docs/outputadapter
+rule:
+  kind: call
+  all:
+    - any:
+        - pattern: ConditionalRouter($$$)
+        - pattern: OutputAdapter($$$)
+    - has:
+        field: arguments
+        kind: argument_list
+        has:
+          kind: keyword_argument
+          all:
+            - has: { field: name, regex: '^unsafe$' }
+            - has: { field: value, regex: '^True$' }
+    - inside:
+        stopBy: end
+        kind: module
+        has:
+          stopBy: end
+          kind: import_from_statement
+          regex: 'haystack'

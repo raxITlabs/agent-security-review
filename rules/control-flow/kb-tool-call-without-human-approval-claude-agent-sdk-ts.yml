@@ -1,0 +1,38 @@
+id: stop.kb.tool-call-without-human-approval-claude-agent-sdk-ts
+language: typescript
+severity: info
+message: |-
+  Claude Agent SDK for TypeScript sets permissionMode: 'bypassPermissions' or
+  allowDangerouslySkipPermissions: true. Every tool call, including shell commands and file
+  writes, then runs without a permission check or a person in the loop.
+  Architectural fix: use the default or acceptEdits mode with an allowedTools list and a
+  canUseTool callback for anything with side effects (Shift 3, Stop).
+metadata:
+  owasp_agentic: [ASI02]
+  kb:
+    detection_key: tool_call_without_human_approval
+    control_activities: [D003.4]
+    control_ids: [RAX-C-0031]
+    origin: kb-backfill
+  shift: stop
+  component: control-flow
+  confidence: high
+  framework: claude-agent-sdk-typescript-permissions
+  references:
+    - https://docs.claude.com/en/docs/agent-sdk/permissions
+rule:
+  kind: pair
+  any:
+    - all:
+        - has: { field: key, regex: '^permissionMode$' }
+        - has: { field: value, regex: '^[\x22\x27`]bypassPermissions[\x22\x27`]$' }
+    - all:
+        - has: { field: key, regex: '^allowDangerouslySkipPermissions$' }
+        - has: { field: value, regex: '^true$' }
+  inside:
+    stopBy: end
+    kind: program
+    has:
+      stopBy: end
+      kind: import_statement
+      regex: "@anthropic-ai/claude-agent-sdk"

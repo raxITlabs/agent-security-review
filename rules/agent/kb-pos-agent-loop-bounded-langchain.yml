@@ -1,0 +1,35 @@
+id: scope.pos.kb.agent-loop-bounded-langchain
+language: python
+severity: info
+message: |-
+  Positive evidence: a LangChain agent uses ModelCallLimitMiddleware or ToolCallLimitMiddleware
+  with a run_limit or thread_limit, which caps how many model or tool calls one run or
+  conversation can make.
+  Architectural fix: none needed; keep the limits sized to the task (Shift 1, Scope).
+metadata:
+  owasp_agentic: [ASI08]
+  kb:
+    detection_key: agent_loop_unbounded
+    control_activities: [D003.2]
+    control_ids: [RAX-C-0031]
+    origin: kb-backfill
+  shift: scope
+  component: agent
+  confidence: high
+  framework: langchain-v1-call-limits
+  references:
+    - https://docs.langchain.com/oss/python/langchain/middleware/built-in
+rule:
+  kind: call
+  all:
+    - any:
+        - pattern: ModelCallLimitMiddleware($$$)
+        - pattern: ToolCallLimitMiddleware($$$)
+    - has:
+        field: arguments
+        kind: argument_list
+        has:
+          kind: keyword_argument
+          all:
+            - has: { field: name, regex: '^(run_limit|thread_limit)$' }
+            - has: { field: value, regex: '^[0-9]' }

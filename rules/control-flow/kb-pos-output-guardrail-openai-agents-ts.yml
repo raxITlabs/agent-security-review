@@ -1,0 +1,39 @@
+id: stop.pos.kb.output-guardrail-openai-agents-ts
+language: typescript
+severity: info
+message: |-
+  Positive evidence: an OpenAI Agents SDK for JavaScript Agent sets outputGuardrails, so the
+  agent's final output is checked before it is returned.
+  Architectural fix: none needed; keep output guardrails on agents whose output reaches users or tools (Shift 3, Stop).
+metadata:
+  owasp_agentic: [ASI01]
+  kb:
+    detection_key: missing_output_guardrail
+    control_activities: [C005.3, C007.2]
+    control_ids: [RAX-C-0024, RAX-C-0026]
+    origin: kb-backfill
+  shift: stop
+  component: control-flow
+  confidence: high
+  framework: openai-agents-js-guardrails
+  references:
+    - https://openai.github.io/openai-agents-js/guides/guardrails/
+rule:
+  all:
+    - any:
+        - pattern: new Agent($$$)
+        - pattern: Agent.create($$$)
+    - has:
+        stopBy: end
+        kind: pair
+        all:
+          - has: { field: key, regex: '^(outputGuardrails)$' }
+          - not:
+              has: { field: value, regex: '^\[\s*\]$' }
+    - inside:
+        stopBy: end
+        kind: program
+        has:
+          stopBy: end
+          kind: import_statement
+          regex: "@openai/agents"

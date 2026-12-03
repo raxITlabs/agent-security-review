@@ -1,0 +1,30 @@
+id: scope.pos.kb.agent-loop-bounded-claude-agent-sdk
+language: python
+severity: info
+message: |-
+  Positive evidence: Claude Agent SDK options set max_turns or max_budget_usd, so the
+  agent loop stops after a fixed number of turns or a spending cap.
+  Architectural fix: none needed; keep a turn or budget cap on every agent run (Shift 1, Scope).
+metadata:
+  owasp_agentic: [ASI08]
+  kb:
+    detection_key: agent_loop_unbounded
+    control_activities: [D003.2]
+    control_ids: [RAX-C-0031]
+    origin: kb-backfill
+  shift: scope
+  component: agent
+  confidence: high
+  framework: claude-agent-sdk-limits
+  references:
+    - https://docs.claude.com/en/docs/agent-sdk/python
+rule:
+  all:
+    - pattern: ClaudeAgentOptions($$$)
+    - has:
+        stopBy: end
+        kind: keyword_argument
+        all:
+          - has: { field: name, regex: '^(max_turns|max_budget_usd)$' }
+          - not:
+              has: { field: value, regex: '^None$' }

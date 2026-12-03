@@ -1,0 +1,40 @@
+id: sign.kb.dns-rebinding-protection-disabled-mcp
+language: python
+severity: info
+message: |-
+  MCP Python server builds TransportSecuritySettings(enable_dns_rebinding_protection=False).
+  The SSE and Streamable HTTP transports then skip Host and Origin checks, so a web page
+  the user visits can use DNS rebinding to reach the server and call its tools.
+  Architectural fix: keep enable_dns_rebinding_protection=True with explicit allowed_hosts and
+  allowed_origins, and require caller authentication on the server (Shift 2, Sign).
+metadata:
+  owasp_agentic: [ASI03]
+  kb:
+    detection_key: tool_server_without_auth
+    control_activities: [B008.1]
+    control_ids: [RAX-C-0017]
+    pattern_ids: [PAT-09680621c4ed, PAT-81f418da0237, PAT-59347abc0007]
+    origin: kb-backfill
+  shift: sign
+  component: mcp
+  confidence: high
+  framework: mcp-python-sdk-transport-security
+  references:
+    - https://modelcontextprotocol.io/specification/draft/basic/security_best_practices
+    - https://github.com/modelcontextprotocol/python-sdk
+rule:
+  all:
+    - pattern: TransportSecuritySettings($$$)
+    - has:
+        stopBy: end
+        kind: keyword_argument
+        all:
+          - has: { field: name, regex: '^(enable_dns_rebinding_protection)$' }
+          - has: { field: value, regex: '^False$' }
+    - inside:
+        stopBy: end
+        kind: module
+        has:
+          stopBy: end
+          kind: import_from_statement
+          regex: '^from mcp[. ]'

@@ -1,0 +1,35 @@
+id: stop.pos.kb.input-guardrail-agno
+language: python
+severity: info
+message: |-
+  Positive evidence: an Agno built-in guardrail (PromptInjectionGuardrail,
+  OpenAIModerationGuardrail or PIIDetectionGuardrail) is constructed, normally in an
+  agent's pre_hooks, so input is screened before the model sees it.
+  Architectural fix: none needed; keep the guardrail in pre_hooks on agents that take untrusted input (Shift 3, Stop).
+metadata:
+  owasp_agentic: [ASI01]
+  kb:
+    detection_key: missing_input_guardrail
+    control_activities: [B002.4]
+    control_ids: [RAX-C-0011]
+    origin: kb-backfill
+  shift: stop
+  component: control-flow
+  confidence: high
+  framework: agno-guardrails
+  references:
+    - https://github.com/agno-agi/agno/blob/main/libs/agno/agno/guardrails/__init__.py
+rule:
+  all:
+    - kind: call
+    - any:
+        - pattern: PromptInjectionGuardrail($$$)
+        - pattern: OpenAIModerationGuardrail($$$)
+        - pattern: PIIDetectionGuardrail($$$)
+    - inside:
+        stopBy: end
+        kind: module
+        has:
+          stopBy: end
+          kind: import_from_statement
+          regex: '^from\s+agno\.guardrails'

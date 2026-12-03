@@ -1,0 +1,33 @@
+id: scope.pos.kb.sandboxed-code-exec-langchain-shell-middleware
+language: python
+severity: info
+message: |-
+  Positive evidence: a LangChain ShellToolMiddleware runs with DockerExecutionPolicy or
+  CodexSandboxExecutionPolicy, so the agent's shell commands execute inside an isolated
+  sandbox rather than on the host.
+  Architectural fix: none needed; keep the sandbox policy and keep host paths and credentials out of it (Shift 1, Scope).
+metadata:
+  owasp_agentic: [ASI05]
+  kb:
+    detection_key: unsandboxed_code_exec
+    control_activities: [B006.3]
+    control_ids: [RAX-C-0015]
+    origin: kb-backfill
+  shift: scope
+  component: agent
+  confidence: high
+  framework: langchain-v1-shell-middleware
+  references:
+    - https://docs.langchain.com/oss/python/langchain/middleware/built-in
+rule:
+  kind: call
+  all:
+    - pattern: ShellToolMiddleware($$$)
+    - has:
+        field: arguments
+        kind: argument_list
+        has:
+          kind: keyword_argument
+          all:
+            - has: { field: name, regex: '^execution_policy$' }
+            - has: { field: value, regex: '^(DockerExecutionPolicy|CodexSandboxExecutionPolicy)\(' }

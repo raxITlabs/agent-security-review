@@ -1,0 +1,50 @@
+id: scope.kb.unsandboxed-code-exec-langchain-shell-middleware
+language: python
+severity: info
+message: |-
+  A LangChain ShellToolMiddleware is created without an execution_policy, or with
+  HostExecutionPolicy. Both give the agent a persistent shell on the host with the
+  application's own user, files and credentials.
+  Architectural fix: pass execution_policy=DockerExecutionPolicy(...) or
+  CodexSandboxExecutionPolicy(...) so commands run in an isolated sandbox (Shift 1, Scope).
+metadata:
+  owasp_agentic: [ASI05]
+  kb:
+    detection_key: unsandboxed_code_exec
+    control_activities: [B006.3]
+    control_ids: [RAX-C-0015]
+    pattern_ids: [PAT-7575073bfd67]
+    origin: kb-backfill
+  shift: scope
+  component: agent
+  confidence: high
+  framework: langchain-v1-shell-middleware
+  references:
+    - https://docs.langchain.com/oss/python/langchain/middleware/built-in
+rule:
+  kind: call
+  all:
+    - pattern: ShellToolMiddleware($$$)
+    - any:
+        - not:
+            has:
+              field: arguments
+              kind: argument_list
+              has:
+                kind: keyword_argument
+                has: { field: name, regex: '^execution_policy$' }
+        - has:
+            field: arguments
+            kind: argument_list
+            has:
+              kind: keyword_argument
+              all:
+                - has: { field: name, regex: '^execution_policy$' }
+                - has: { field: value, regex: '^(HostExecutionPolicy\(|None$)' }
+    - inside:
+        stopBy: end
+        kind: module
+        has:
+          stopBy: end
+          kind: import_from_statement
+          regex: 'langchain'

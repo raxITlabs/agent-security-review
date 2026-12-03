@@ -1,0 +1,44 @@
+id: stop.pos.kb.activity-logging-llamaindex
+language: python
+severity: info
+message: |-
+  Positive evidence: LlamaIndex's global handler is set to a tracing backend (for example
+  arize_phoenix, langfuse, openinference, opik, wandb or agentops), so LLM calls, retrievals
+  and tool steps are recorded for later review.
+  Architectural fix: none needed; keep tracing on and restrict who can read the traces (Shift 3, Stop).
+metadata:
+  owasp_agentic: [ASI10]
+  kb:
+    detection_key: agent_activity_logging
+    control_activities: [E015.1]
+    control_ids: [RAX-C-0045]
+    origin: kb-backfill
+  shift: stop
+  component: control-flow
+  confidence: high
+  framework: llamaindex-global-handler
+  references:
+    - https://docs.llamaindex.ai/en/stable/module_guides/observability/
+rule:
+  kind: call
+  all:
+    - any:
+        - pattern: set_global_handler($MODE)
+        - pattern: set_global_handler($MODE, $$$)
+        - pattern: $MOD.set_global_handler($MODE)
+        - pattern: $MOD.set_global_handler($MODE, $$$)
+    - inside:
+        stopBy: end
+        kind: module
+        any:
+          - has:
+              stopBy: end
+              kind: import_from_statement
+              regex: 'llama_index'
+          - has:
+              stopBy: end
+              kind: import_statement
+              regex: 'llama_index'
+constraints:
+  MODE:
+    regex: '^["''](wandb|openinference|arize_phoenix|honeyhive|promptlayer|deepeval|argilla|langfuse|agentops|literalai|opik)["'']$'

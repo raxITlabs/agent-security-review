@@ -1,0 +1,42 @@
+id: scope.kb.unsafe-model-or-data-load-langchain
+language: python
+severity: info
+message: |-
+  A LangChain loader is called with allow_dangerous_deserialization=True. This turns on
+  pickle loading for saved vector stores, retrievers or LLM configs (for example
+  FAISS.load_local), and a tampered file runs code in the application process when it is read.
+  Architectural fix: load only index files the application wrote itself from storage that
+  others cannot change, or rebuild the index from source documents instead of unpickling it (Shift 1, Scope).
+metadata:
+  owasp_agentic: [ASI04]
+  kb:
+    detection_key: unsafe_model_or_data_load
+    control_activities: [B008.5]
+    control_ids: [RAX-C-0017]
+    pattern_ids: [PAT-f6a0487e1e04, PAT-506bf2f1e8c3]
+    origin: kb-backfill
+  shift: scope
+  component: agent
+  confidence: high
+  framework: langchain-vectorstore-load
+  references:
+    - https://python.langchain.com/docs/security/
+    - https://python.langchain.com/api_reference/community/vectorstores/langchain_community.vectorstores.faiss.FAISS.html
+rule:
+  kind: call
+  all:
+    - has:
+        field: arguments
+        kind: argument_list
+        has:
+          kind: keyword_argument
+          all:
+            - has: { field: name, regex: '^allow_dangerous_deserialization$' }
+            - has: { field: value, regex: '^True$' }
+    - inside:
+        stopBy: end
+        kind: module
+        has:
+          stopBy: end
+          kind: import_from_statement
+          regex: 'langchain'

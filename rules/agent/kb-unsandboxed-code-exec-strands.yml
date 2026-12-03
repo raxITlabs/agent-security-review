@@ -1,0 +1,33 @@
+id: scope.kb.unsandboxed-code-exec-strands
+language: python
+severity: info
+message: |-
+  The code imports the shell or python_repl tool from strands_tools. These tools run
+  model-chosen shell commands and Python code directly on the host through a PTY,
+  with only an interactive confirmation prompt in front of them.
+  Architectural fix: move to the vended strands tools that run through the agent's configured sandbox, or to an isolated code interpreter such as AgentCore Code Interpreter (Shift 1, Scope).
+metadata:
+  owasp_agentic: [ASI05]
+  kb:
+    detection_key: unsandboxed_code_exec
+    control_activities: [B006.3]
+    control_ids: [RAX-C-0015]
+    pattern_ids: [PAT-9fcb6678b966, PAT-7575073bfd67]
+    origin: kb-backfill
+  shift: scope
+  component: agent
+  confidence: high
+  framework: strands-agents-tools
+  references:
+    - https://github.com/strands-agents/tools/blob/main/src/strands_tools/shell.py
+    - https://github.com/strands-agents/tools/blob/main/src/strands_tools/python_repl.py
+rule:
+  kind: import_from_statement
+  any:
+    - all:
+        - has: { field: module_name, regex: '^strands_tools$' }
+        - has:
+            stopBy: end
+            kind: dotted_name
+            regex: '^(shell|python_repl)$'
+    - has: { field: module_name, regex: '^strands_tools\.(shell|python_repl)$' }

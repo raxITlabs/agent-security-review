@@ -1,0 +1,33 @@
+id: scope.kb.unsandboxed-code-exec-crewai-tool
+language: python
+severity: info
+message: |-
+  CrewAI's CodeInterpreterTool is created with unsafe_mode=True, which runs
+  model-written Python directly on the host instead of in the Docker container or
+  restricted sandbox. Any prompt injection that reaches the agent becomes host code
+  execution.
+  Architectural fix: drop unsafe_mode=True, or move code execution to an isolated sandbox service such as E2B or Modal (Shift 1, Scope).
+metadata:
+  owasp_agentic: [ASI05]
+  kb:
+    detection_key: unsandboxed_code_exec
+    control_activities: [B006.3]
+    control_ids: [RAX-C-0015]
+    pattern_ids: [PAT-9fcb6678b966, PAT-7575073bfd67]
+    origin: kb-backfill
+  shift: scope
+  component: agent
+  confidence: high
+  framework: crewai-tools-code-interpreter
+  references:
+    - https://docs.crewai.com/en/tools/ai-ml/codeinterpretertool
+rule:
+  all:
+    - pattern: CodeInterpreterTool($$$)
+    - has:
+        field: arguments
+        has:
+          kind: keyword_argument
+          all:
+            - has: { field: name, regex: '^unsafe_mode$' }
+            - has: { field: value, regex: '^True$' }

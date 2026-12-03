@@ -1,0 +1,32 @@
+id: stop.pos.kb.human-approval-autogen
+language: python
+severity: info
+message: |-
+  Positive evidence: an AutoGen CodeExecutorAgent is given an approval_func, which
+  is called before each code execution and can refuse it. Without it every code
+  block is approved automatically.
+  Architectural fix: none needed; keep approval_func on agents that execute generated code (Shift 3, Stop).
+metadata:
+  owasp_agentic: [ASI02]
+  kb:
+    detection_key: tool_call_without_human_approval
+    control_activities: [D003.4]
+    control_ids: [RAX-C-0031]
+    origin: kb-backfill
+  shift: stop
+  component: control-flow
+  confidence: high
+  framework: autogen-agentchat-code-executor-agent
+  references:
+    - https://microsoft.github.io/autogen/stable/reference/python/autogen_agentchat.agents.html
+rule:
+  all:
+    - pattern: CodeExecutorAgent($$$)
+    - has:
+        field: arguments
+        has:
+          kind: keyword_argument
+          all:
+            - has: { field: name, regex: '^approval_func$' }
+            - not:
+                has: { field: value, regex: '^None$' }

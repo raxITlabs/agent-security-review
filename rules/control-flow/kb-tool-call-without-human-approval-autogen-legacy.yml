@@ -1,0 +1,41 @@
+id: stop.kb.tool-call-without-human-approval-autogen-legacy
+language: python
+severity: info
+message: |-
+  A legacy AutoGen / AG2 agent sets human_input_mode="NEVER" and also has a
+  code_execution_config, so it runs every code block the model produces without
+  asking a person first. Nothing stops an injected instruction between generation
+  and execution.
+  Architectural fix: use human_input_mode="ALWAYS" (or "TERMINATE" with a reviewed termination check) on agents that execute code, or route execution through an approval step (Shift 3, Stop).
+metadata:
+  owasp_agentic: [ASI02]
+  kb:
+    detection_key: tool_call_without_human_approval
+    control_activities: [D003.4]
+    control_ids: [RAX-C-0031]
+    origin: kb-backfill
+  shift: stop
+  component: control-flow
+  confidence: medium
+  framework: autogen-legacy-human-input
+  references:
+    - https://microsoft.github.io/autogen/0.2/docs/tutorial/human-in-the-loop/
+    - https://github.com/ag2ai/ag2/blob/v0.9.0/autogen/agentchat/conversable_agent.py
+rule:
+  kind: call
+  all:
+    - has:
+        field: arguments
+        has:
+          kind: keyword_argument
+          all:
+            - has: { field: name, regex: '^human_input_mode$' }
+            - has: { field: value, regex: '^["'']NEVER["'']$' }
+    - has:
+        field: arguments
+        has:
+          kind: keyword_argument
+          all:
+            - has: { field: name, regex: '^code_execution_config$' }
+            - not:
+                has: { field: value, regex: '^(False|None)$' }

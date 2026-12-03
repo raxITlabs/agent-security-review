@@ -1,0 +1,33 @@
+id: stop.pos.kb.human-approval-langgraph-interrupt
+language: python
+severity: info
+message: |-
+  Positive evidence: a LangGraph node calls interrupt() from langgraph.types, which pauses the
+  graph and waits for a person to resume it with Command(resume=...). This is the dynamic
+  human-in-the-loop gate, usually placed before a sensitive tool call.
+  Architectural fix: none needed; keep the interrupt ahead of the side effect and run the graph
+  with a checkpointer so the pause survives restarts (Shift 3, Stop).
+metadata:
+  owasp_agentic: [ASI02]
+  kb:
+    detection_key: tool_call_without_human_approval
+    control_activities: [D003.4]
+    control_ids: [RAX-C-0031]
+    origin: kb-backfill
+  shift: stop
+  component: control-flow
+  confidence: high
+  framework: langgraph-interrupt
+  references:
+    - https://docs.langchain.com/oss/python/langgraph/interrupts
+rule:
+  kind: call
+  all:
+    - pattern: interrupt($$$)
+    - inside:
+        stopBy: end
+        kind: module
+        has:
+          stopBy: end
+          kind: import_from_statement
+          regex: '^from\s+langgraph\.types\s+import\s+[^\n]*\binterrupt\b|^from\s+langgraph\.types\s+import\s*\([^)]*\binterrupt\b'

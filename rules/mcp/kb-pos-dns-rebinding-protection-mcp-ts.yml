@@ -1,0 +1,55 @@
+id: sign.pos.kb.dns-rebinding-protection-mcp-ts
+language: typescript
+severity: info
+message: |-
+  Positive evidence: an MCP TypeScript HTTP server checks the Host header, either through
+  enableDnsRebindingProtection: true on the transport or the SDK's host header validation helpers.
+  This blocks DNS rebinding from web pages against a local or private MCP server.
+  Architectural fix: none needed; keep Host validation on and add caller authentication (Shift 2, Sign).
+metadata:
+  owasp_agentic: [ASI03]
+  kb:
+    detection_key: tool_server_without_auth
+    control_activities: [B008.1]
+    control_ids: [RAX-C-0017]
+    pattern_ids: [PAT-09680621c4ed, PAT-81f418da0237, PAT-59347abc0007]
+    origin: kb-backfill
+  shift: sign
+  component: mcp
+  confidence: medium
+  framework: mcp-typescript-sdk-transport-security
+  references:
+    - https://modelcontextprotocol.io/specification/draft/basic/security_best_practices
+    - https://github.com/modelcontextprotocol/typescript-sdk
+rule:
+  any:
+    - all:
+        - any:
+            - pattern: new StreamableHTTPServerTransport($$$)
+            - pattern: new WebStandardStreamableHTTPServerTransport($$$)
+            - pattern: new SSEServerTransport($$$)
+        - has:
+            stopBy: end
+            kind: pair
+            all:
+              - has: { field: key, regex: '^(enableDnsRebindingProtection)$' }
+              - has: { field: value, regex: '^true$' }
+        - inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              kind: import_statement
+              regex: "@modelcontextprotocol/(sdk|server|server-legacy)"
+    - all:
+        - kind: call_expression
+        - any:
+            - pattern: hostHeaderValidationResponse($$$)
+            - pattern: validateHostHeader($$$)
+        - inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              kind: import_statement
+              regex: "@modelcontextprotocol/server"

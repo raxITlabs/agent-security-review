@@ -1,0 +1,48 @@
+id: stop.pos.kb.human-approval-agno
+language: python
+severity: info
+message: |-
+  Positive evidence: an Agno tool is marked @tool(requires_confirmation=True), or a
+  toolkit lists requires_confirmation_tools, so the run pauses and a person must
+  confirm the call before the tool executes.
+  Architectural fix: none needed; keep confirmation on tools with side effects (Shift 3, Stop).
+metadata:
+  owasp_agentic: [ASI02]
+  kb:
+    detection_key: tool_call_without_human_approval
+    control_activities: [D003.4]
+    control_ids: [RAX-C-0031]
+    origin: kb-backfill
+  shift: stop
+  component: control-flow
+  confidence: high
+  framework: agno-human-in-the-loop
+  references:
+    - https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/decorator.py
+    - https://github.com/agno-agi/agno/blob/main/libs/agno/agno/tools/toolkit.py
+rule:
+  all:
+    - kind: call
+    - any:
+        - has:
+            field: arguments
+            has:
+              kind: keyword_argument
+              all:
+                - has: { field: name, regex: '^requires_confirmation$' }
+                - has: { field: value, regex: '^True$' }
+        - has:
+            field: arguments
+            has:
+              kind: keyword_argument
+              all:
+                - has: { field: name, regex: '^requires_confirmation_tools$' }
+                - not:
+                    has: { field: value, regex: '^(None|\[\])$' }
+    - inside:
+        stopBy: end
+        kind: module
+        has:
+          stopBy: end
+          kind: import_from_statement
+          regex: '^from\s+agno\.'
