@@ -1,0 +1,39 @@
+id: scope.kb.unsandboxed-code-exec-crewai
+language: python
+severity: info
+message: |-
+  CrewAI Agent enables code execution with code_execution_mode="unsafe", so
+  model-written code runs directly on the host instead of in the Docker sandbox.
+  Prompt injection then becomes host code execution.
+  Architectural fix: remove code_execution_mode="unsafe" (the default "safe" mode
+  runs code in Docker), or drop allow_code_execution if the agent does not need it (Shift 1, Scope).
+metadata:
+  owasp_agentic: [ASI05]
+  kb:
+    detection_key: unsandboxed_code_exec
+    control_activities: [B006.3]
+    control_ids: [RAX-C-0015]
+    pattern_ids: [PAT-51dfb50e3faf, PAT-2a2c998ac88f]
+    origin: kb-backfill
+  shift: scope
+  component: agent
+  confidence: medium
+  framework: crewai-code-execution
+  references:
+    - https://docs.crewai.com/concepts/agents
+    - https://www.microsoft.com/en-us/security/blog/2026/05/07/prompts-become-shells-rce-vulnerabilities-ai-agent-frameworks/
+rule:
+  all:
+    - pattern: Agent($$$)
+    - has:
+        stopBy: end
+        kind: keyword_argument
+        all:
+          - has: { field: name, regex: '^(allow_code_execution)$' }
+          - has: { field: value, regex: '^True$' }
+    - has:
+        stopBy: end
+        kind: keyword_argument
+        all:
+          - has: { field: name, regex: '^(code_execution_mode)$' }
+          - has: { field: value, regex: 'unsafe' }

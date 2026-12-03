@@ -6,6 +6,11 @@ message: |-
   Lethal Trifecta candidate.
   Architectural fix: split into specialized skills, each with a narrow tool list (Shift 1).
 metadata:
+  owasp_agentic: [ASI02, ASI05]
+  kb:
+    control_activities: [B006.1]
+    control_ids: [RAX-C-0015]
+    origin: hand-written
   shift: scope
   component: skills
   framework: meta-rule-of-two

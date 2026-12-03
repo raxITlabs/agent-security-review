@@ -1,6 +1,6 @@
 # Rule catalog
 
-<!-- rules:count -->58 rules · 8 components<!-- /rules:count --> in the pack, grouped by component. Severity is `error` (block), `warning` (review), or `info`. The `scope` / `sign` / `stop` prefix on each rule ID is its architectural shift — see [Frameworks](FRAMEWORKS.md).
+<!-- rules:count -->69 rules · 8 components<!-- /rules:count --> in the pack, grouped by component. Severity is `error` (block), `warning` (review), or `info`. The `scope` / `sign` / `stop` prefix on each rule ID is its architectural shift — see [Frameworks](FRAMEWORKS.md).
 
 > **Counts are generated.** The numbers above are stamped by `scripts/count-rules.py` straight from the rule files, and CI fails if they drift. Don't hand-edit them.
 
@@ -106,3 +106,21 @@ Most rules are **detectors** — they flag a missing or broken control. A few ar
 > Cursor and Claude Code are config surfaces, not app code. ast-grep has no markdown
 > parser, so prompt-injection in `.cursorrules` / `*.mdc` / `SKILL.md` is covered by
 > `scripts/scan-markdown.sh` (a grep pre-pass), not an ast-grep rule.
+
+## Rules derived from the knowledge base — `kb-*.yml`
+
+These rules were written from raxIT knowledge-base learnings: a Control activity (the `A`/`B`/`C`/`D` ids, from the Control library at kb-api.raxit.ai) and, where one applies, the threat patterns (`PAT-…`) it was learned from. The ids live in each rule's `metadata.kb`. KB-derived rules enter at `info`; severity is raised only after their precision on real scans is measured.
+
+| Rule | Lang | Severity | Flags | Control activities | Patterns |
+|---|---|---|---|---|---|
+| `scope.pos.kb.sandboxed-code-exec-autogen` | py | info | **Positive:** AutoGen code execution uses DockerCommandLineCodeExecutor, so model-written code runs in a container instead of on the host | B006.3 |  |
+| `scope.pos.kb.sandboxed-code-exec-crewai` | py | info | **Positive:** a CrewAI Agent enables code execution and leaves it in the default "safe" mode, which runs model-written code in a Docker sandbox | B006.3 |  |
+| `scope.pos.kb.sandboxed-code-exec-google-adk` | py | info | **Positive:** a Google ADK agent uses a contained code executor (ContainerCodeExecutor, VertexAiCodeExecutor or BuiltInCodeExecutor), so model-written code does not run in the application's own process | B006.3 |  |
+| `scope.kb.unsandboxed-code-exec-crewai` | py | info | CrewAI Agent enables code execution with code_execution_mode="unsafe", so model-written code runs directly on the host instead of in the Docker sandbox | B006.3 | PAT-51dfb50e3faf, PAT-2a2c998ac88f |
+| `scope.kb.unsandboxed-code-exec-langchain` | py | info | LangChain Python REPL or shell tool is constructed | B006.3 | PAT-51dfb50e3faf, PAT-2a2c998ac88f |
+| `stop.pos.kb.human-approval-crewai` | py | info | **Positive:** a CrewAI Task sets human_input=True, so a person reviews the agent's result before the task is accepted | D003.4 |  |
+| `stop.pos.kb.human-approval-langgraph` | py | info | **Positive:** a LangGraph graph is compiled with interrupt_before or interrupt_after, so execution pauses for a person at the named nodes | D003.4 |  |
+| `stop.pos.kb.input-guardrail-openai-agents` | py | info | **Positive:** an OpenAI Agents SDK Agent is constructed with input_guardrails, so a guardrail runs on the agent's input and can stop the run | B002.4, B005.1 |  |
+| `stop.pos.kb.output-guardrail-openai-agents` | py | info | **Positive:** an OpenAI Agents SDK Agent is constructed with output_guardrails, so a guardrail runs on the agent's output and can stop the run | C005.3, C007.2 |  |
+| `sign.kb.agent-link-without-tls-mcp` | py | info | MCP client connects to a non-local server over plaintext http:// | B008.2 |  |
+| `sign.kb.tool-server-without-auth-mcp` | py | info | MCP server is served over an HTTP transport (SSE or streamable HTTP) and the FastMCP server in this file is constructed with no auth setting | B008.1 | PAT-59347abc0007, PAT-81f418da0237 |

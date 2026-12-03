@@ -13,6 +13,11 @@ message: |-
   import and reach, and gate it behind human approval for anything with side
   effects (Shift 1, Scope).
 metadata:
+  owasp_agentic: [ASI05]
+  kb:
+    control_activities: [B006.3]
+    control_ids: [RAX-C-0015]
+    origin: hand-written
   shift: scope
   component: agent
   confidence: medium

@@ -1,0 +1,41 @@
+id: scope.kb.unsandboxed-code-exec-langchain
+language: python
+severity: info
+message: |-
+  LangChain Python REPL or shell tool is constructed. These tools run model-written
+  Python or shell commands in the application's own process with its permissions.
+  Architectural fix: run generated code in an isolated sandbox (container or remote
+  interpreter) and give the agent a narrow tool instead of a general interpreter (Shift 1, Scope).
+metadata:
+  owasp_agentic: [ASI05]
+  kb:
+    detection_key: unsandboxed_code_exec
+    control_activities: [B006.3]
+    control_ids: [RAX-C-0015]
+    pattern_ids: [PAT-51dfb50e3faf, PAT-2a2c998ac88f]
+    origin: kb-backfill
+  shift: scope
+  component: agent
+  confidence: medium
+  framework: langchain-security
+  references:
+    - https://python.langchain.com/docs/security/
+    - https://www.microsoft.com/en-us/security/blog/2026/05/07/prompts-become-shells-rce-vulnerabilities-ai-agent-frameworks/
+rule:
+  kind: call
+  all:
+    - any:
+        - pattern: PythonREPLTool($$$)
+        - pattern: PythonAstREPLTool($$$)
+        - pattern: PythonREPL($$$)
+        - pattern: ShellTool($$$)
+        - pattern: create_python_agent($$$)
+    # Other SDKs export a class with the same name (OpenAI Agents SDK has its own
+    # ShellTool), so only fire in a module that imports from LangChain.
+    - inside:
+        stopBy: end
+        kind: module
+        has:
+          stopBy: end
+          kind: import_from_statement
+          regex: 'langchain'

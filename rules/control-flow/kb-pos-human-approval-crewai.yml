@@ -1,0 +1,29 @@
+id: stop.pos.kb.human-approval-crewai
+language: python
+severity: info
+message: |-
+  Positive evidence: a CrewAI Task sets human_input=True, so a person reviews the
+  agent's result before the task is accepted.
+  Architectural fix: none needed; keep human_input on tasks with sensitive effects (Shift 3, Stop).
+metadata:
+  owasp_agentic: [ASI02]
+  kb:
+    detection_key: tool_call_without_human_approval
+    control_activities: [D003.4]
+    control_ids: [RAX-C-0031]
+    origin: kb-backfill
+  shift: stop
+  component: control-flow
+  confidence: medium
+  framework: crewai-human-input
+  references:
+    - https://docs.crewai.com/concepts/tasks
+rule:
+  all:
+    - pattern: Task($$$)
+    - has:
+        stopBy: end
+        kind: keyword_argument
+        all:
+          - has: { field: name, regex: '^(human_input)$' }
+          - has: { field: value, regex: '^True$' }

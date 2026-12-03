@@ -8,6 +8,11 @@ message: |-
   load instructions from a versioned, signed source under change
   control (Shift 2).
 metadata:
+  owasp_agentic: [ASI01, ASI04]
+  kb:
+    control_activities: [C006.2]
+    control_ids: [RAX-C-0025]
+    origin: hand-written
   shift: sign
   component: agent-config
   framework: camel-confused-deputy

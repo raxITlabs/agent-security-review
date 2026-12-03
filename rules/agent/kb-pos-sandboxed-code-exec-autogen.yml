@@ -1,0 +1,23 @@
+id: scope.pos.kb.sandboxed-code-exec-autogen
+language: python
+severity: info
+message: |-
+  Positive evidence: AutoGen code execution uses DockerCommandLineCodeExecutor, so
+  model-written code runs in a container instead of on the host.
+  Architectural fix: none needed; keep code execution on the Docker executor (Shift 1, Scope).
+metadata:
+  owasp_agentic: [ASI05]
+  kb:
+    detection_key: unsandboxed_code_exec
+    control_activities: [B006.3]
+    control_ids: [RAX-C-0015]
+    origin: kb-backfill
+  shift: scope
+  component: agent
+  confidence: high
+  framework: autogen-code-execution
+  references:
+    - https://microsoft.github.io/autogen/stable/user-guide/core-user-guide/components/command-line-code-executors.html
+rule:
+  kind: call
+  pattern: DockerCommandLineCodeExecutor($$$)

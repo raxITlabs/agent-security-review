@@ -8,6 +8,11 @@ message: |-
   Architectural fix: never pass model/tool output to a code or shell sink; use
   parameterized queries and a reference monitor at the tool boundary (Shift 3).
 metadata:
+  owasp_agentic: [ASI05]
+  kb:
+    control_activities: [C006.1]
+    control_ids: [RAX-C-0025]
+    origin: hand-written
   shift: stop
   component: control-flow
   confidence: high

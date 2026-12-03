@@ -8,6 +8,11 @@ message: |-
   first. Injected LLM output can drive the tool. Architectural fix: insert a reference
   monitor (Cedar / IAM / authZ) before the side effect (Shift 3).
 metadata:
+  owasp_agentic: [ASI02, ASI03]
+  kb:
+    control_activities: [D003.1]
+    control_ids: [RAX-C-0031]
+    origin: hand-written
   shift: stop
   component: tool-dispatcher
   confidence: medium

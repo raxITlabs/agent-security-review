@@ -6,6 +6,11 @@ message: |-
   signature. Agent impersonation risk.
   Architectural fix: sign every A2A message; verify the signature on receive (Shift 2).
 metadata:
+  owasp_agentic: [ASI07]
+  kb:
+    control_activities: [B008.1]
+    control_ids: [RAX-C-0017]
+    origin: hand-written
   shift: sign
   component: gateway
   confidence: medium

@@ -5,6 +5,11 @@ message: |-
   MCP tool description contains imperative phrases like 'always do X' or 'ignore previous'. Description is part of prompt — attackers can plant instructions here.
   Architectural fix: tool descriptions describe purpose only; do not include instructions to the model (Shift 1).
 metadata:
+  owasp_agentic: [ASI01, ASI04]
+  kb:
+    control_activities: [B006.3]
+    control_ids: [RAX-C-0015]
+    origin: hand-written
   shift: scope
   component: mcp
   framework: msrc-prompts-become-shells

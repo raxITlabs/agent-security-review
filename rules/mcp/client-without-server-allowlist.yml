@@ -22,6 +22,11 @@ message: |-
   pass only a server NAME that indexes it. Never accept a URL — or a spawn recipe — from a
   caller (Shift 2).
 metadata:
+  owasp_agentic: [ASI04]
+  kb:
+    control_activities: [D003.1, B006.1]
+    control_ids: [RAX-C-0015, RAX-C-0031]
+    origin: hand-written
   shift: sign
   component: mcp
   confidence: advisory

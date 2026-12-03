@@ -8,6 +8,11 @@ message: |-
   fix: pass usage_limits=UsageLimits(request_limit=..., tool_calls_limit=...,
   total_tokens_limit=...) aligned to the task budget (Shift 1, Scope).
 metadata:
+  owasp_agentic: [ASI02, ASI08]
+  kb:
+    control_activities: [D003.2, B009.1]
+    control_ids: [RAX-C-0018, RAX-C-0031]
+    origin: hand-written
   shift: scope
   component: agent
   confidence: medium

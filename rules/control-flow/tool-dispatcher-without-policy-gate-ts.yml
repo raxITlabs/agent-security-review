@@ -6,6 +6,11 @@ message: |-
   output can invoke any registered tool. Architectural fix: insert reference monitor
   (Cedar / IAM / authZ) before dispatch (Shift 3).
 metadata:
+  owasp_agentic: [ASI02, ASI03]
+  kb:
+    control_activities: [D003.1]
+    control_ids: [RAX-C-0031]
+    origin: hand-written
   shift: stop
   component: control-flow
   framework: msrc-prompts-become-shells

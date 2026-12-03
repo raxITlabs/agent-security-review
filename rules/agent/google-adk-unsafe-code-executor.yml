@@ -9,6 +9,11 @@ message: |-
   (container / VertexAiCodeExecutor / a gVisor-isolated runner) instead, and gate
   side-effecting code behind human approval (Shift 1, Scope).
 metadata:
+  owasp_agentic: [ASI05]
+  kb:
+    control_activities: [B006.3]
+    control_ids: [RAX-C-0015]
+    origin: hand-written
   shift: scope
   component: agent
   confidence: high

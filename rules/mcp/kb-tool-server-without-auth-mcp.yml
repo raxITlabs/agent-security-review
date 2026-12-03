@@ -1,0 +1,45 @@
+id: sign.kb.tool-server-without-auth-mcp
+language: python
+severity: info
+message: |-
+  MCP server is served over an HTTP transport (SSE or streamable HTTP) and the
+  FastMCP server in this file is constructed with no auth setting. Any process or
+  web page that can reach the port can call its tools; on localhost this is the
+  DNS-rebinding exposure.
+  Architectural fix: configure authentication on the server (auth / token_verifier),
+  or serve over stdio when the server is only used locally (Shift 2, Sign).
+metadata:
+  owasp_agentic: [ASI03]
+  kb:
+    detection_key: tool_server_without_auth
+    control_activities: [B008.1]
+    control_ids: [RAX-C-0017]
+    pattern_ids: [PAT-59347abc0007, PAT-81f418da0237]
+    origin: kb-backfill
+  shift: sign
+  component: mcp
+  confidence: low
+  framework: mcp-security-best-practices
+  references:
+    - https://modelcontextprotocol.io/specification/draft/basic/security_best_practices
+rule:
+  all:
+    - pattern: $SERVER.run($$$)
+    - has:
+        stopBy: end
+        kind: keyword_argument
+        all:
+          - has: { field: name, regex: '^(transport)$' }
+          - has: { field: value, regex: 'sse|streamable-http|streamable_http|http' }
+    - inside:
+        stopBy: end
+        kind: module
+        has:
+          stopBy: end
+          all:
+            - pattern: FastMCP($$$)
+            - not:
+                has:
+                  stopBy: end
+                  kind: keyword_argument
+                  has: { field: name, regex: '^(auth|token_verifier|auth_server_provider)$' }

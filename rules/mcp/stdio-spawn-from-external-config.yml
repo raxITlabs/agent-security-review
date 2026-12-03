@@ -5,6 +5,11 @@ message: |-
   An MCP stdio server's process-spawn recipe (command / args / env) is assigned from a caller-supplied config object, and this module never establishes a trusted, server-side origin for it. Every MCP stdio server is a local process spawn, so whoever controls this dict controls argv — if the config crosses a request boundary anywhere upstream, this is unauthenticated RCE.
   Architectural fix: never accept command/args/env across a trust boundary. Keep an immutable server-side registry of approved MCP servers and let callers pass only a server NAME that indexes it; resolve the spawn recipe from the registry (Shift 1).
 metadata:
+  owasp_agentic: [ASI05, ASI04]
+  kb:
+    control_activities: [B006.1]
+    control_ids: [RAX-C-0015]
+    origin: hand-written
   shift: scope
   component: mcp
   confidence: high

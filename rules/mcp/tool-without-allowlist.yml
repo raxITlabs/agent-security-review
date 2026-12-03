@@ -5,6 +5,11 @@ message: |-
   MCP tool fetches a URL/path parameter with no allowlist / validation. SSRF / path traversal risk.
   Architectural fix: validate URLs against an allowlist; canonicalize paths (Shift 2).
 metadata:
+  owasp_agentic: [ASI02]
+  kb:
+    control_activities: [D003.1]
+    control_ids: [RAX-C-0031]
+    origin: hand-written
   shift: sign
   component: mcp
   confidence: medium
