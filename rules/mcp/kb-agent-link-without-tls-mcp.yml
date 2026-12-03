@@ -1,0 +1,37 @@
+id: sign.kb.agent-link-without-tls-mcp
+language: python
+severity: info
+message: |-
+  MCP client connects to a non-local server over plaintext http://. Tool calls and
+  tool results on that link can be read and changed in transit, which lets a
+  network attacker inject tool output into the agent.
+  Architectural fix: use https:// for remote MCP servers, or stdio for local ones (Shift 2, Sign).
+metadata:
+  owasp_agentic: [ASI07]
+  kb:
+    detection_key: agent_link_without_tls
+    control_activities: [B008.2]
+    control_ids: [RAX-C-0017]
+    origin: kb-backfill
+  shift: sign
+  component: mcp
+  confidence: medium
+  framework: mcp-security-best-practices
+  references:
+    - https://modelcontextprotocol.io/specification/draft/basic/security_best_practices
+rule:
+  kind: call
+  all:
+    - any:
+        - pattern: sse_client($$$)
+        - pattern: streamablehttp_client($$$)
+        - pattern: streamable_http_client($$$)
+        - pattern: MCPServerSse($$$)
+        - pattern: MCPServerStreamableHttp($$$)
+    - has:
+        stopBy: end
+        kind: string
+        all:
+          - regex: 'http://'
+          - not:
+              regex: 'http://(localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0|\{)'

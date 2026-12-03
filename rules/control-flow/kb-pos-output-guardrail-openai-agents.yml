@@ -1,0 +1,34 @@
+id: stop.pos.kb.output-guardrail-openai-agents
+language: python
+severity: info
+message: |-
+  Positive evidence: an OpenAI Agents SDK Agent is constructed with output_guardrails, so a
+  guardrail runs on the agent's output and can stop the run.
+  Architectural fix: none needed; keep the output guardrail attached (Shift 3, Stop).
+metadata:
+  owasp_agentic: [ASI01]
+  kb:
+    detection_key: missing_output_guardrail
+    control_activities: [C005.3, C007.2]
+    control_ids: [RAX-C-0024, RAX-C-0026]
+    origin: kb-backfill
+  shift: stop
+  component: control-flow
+  confidence: medium
+  framework: openai-agents-sdk-best-practices
+  references:
+    - https://openai.github.io/openai-agents-python/guardrails/
+rule:
+  all:
+    - pattern: Agent($$$)
+    - has:
+        stopBy: end
+        kind: keyword_argument
+        has: { field: name, regex: '^(output_guardrails)$' }
+    - not:
+        has:
+          stopBy: end
+          kind: keyword_argument
+          all:
+            - has: { field: name, regex: '^(output_guardrails)$' }
+            - has: { field: value, regex: '^\[\s*\]$' }

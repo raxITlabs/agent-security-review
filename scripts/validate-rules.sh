@@ -106,6 +106,41 @@ PY
     fi
 fi
 
+# --- metadata.kb ids must be well-formed -------------------------------------
+# Downstream systems join on these ids, so a typo is a silent broken link.
+kb_bad=$(RULES_DIR="$RULES_DIR" python3 - <<'PY'
+import re, glob, os
+pat = {"control_activities": r"[A-F]\d{3}\.\d+", "control_ids": r"RAX-C-\d{4}", "pattern_ids": r"PAT-[0-9a-f]{12}"}
+bad = []
+for p in sorted(glob.glob(os.path.join(os.environ["RULES_DIR"], "**", "*.yml"), recursive=True)):
+    s = open(p, encoding="utf-8").read()
+    name = os.path.basename(p)
+    for key, rx in pat.items():
+        m = re.search(r"^    " + key + r": \[(.*)\]\s*$", s, re.M)
+        if not m:
+            continue
+        for item in [x.strip() for x in m.group(1).split(",") if x.strip()]:
+            if not re.fullmatch(rx, item):
+                bad.append(f"  {name}: kb.{key} has malformed id '{item}'")
+    o = re.search(r"^    origin: (\S+)\s*$", s, re.M)
+    if o and o.group(1) not in ("hand-written", "kb-backfill", "kb-generated"):
+        bad.append(f"  {name}: kb.origin '{o.group(1)}' is not one of hand-written|kb-backfill|kb-generated")
+    if name.startswith("kb-"):
+        if not re.search(r"^id: (scope|sign|stop)\.(pos\.)?kb\.", s, re.M):
+            bad.append(f"  {name}: kb-*.yml rule id must be <shift>.kb.<name> or <shift>.pos.kb.<name>")
+        if "\n  kb:\n" not in s or not re.search(r"^    control_activities: \[.+\]", s, re.M):
+            bad.append(f"  {name}: kb-*.yml rule must carry metadata.kb.control_activities")
+print("\n".join(bad))
+PY
+)
+if [ -n "$kb_bad" ]; then
+    echo "✗ metadata.kb problems:"
+    echo "$kb_bad"
+    fail_count=$((fail_count + 1))
+else
+    echo "✓ metadata.kb ids are well-formed"
+fi
+
 echo "Rules: $rule_count, failures: $fail_count"
 
 if [ "$fail_count" -gt 0 ]; then exit 1; fi

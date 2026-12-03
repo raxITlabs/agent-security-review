@@ -1,0 +1,36 @@
+id: scope.pos.kb.sandboxed-code-exec-crewai
+language: python
+severity: info
+message: |-
+  Positive evidence: a CrewAI Agent enables code execution and leaves it in the
+  default "safe" mode, which runs model-written code in a Docker sandbox.
+  Architectural fix: none needed; keep code_execution_mode at "safe" (Shift 1, Scope).
+metadata:
+  owasp_agentic: [ASI05]
+  kb:
+    detection_key: unsandboxed_code_exec
+    control_activities: [B006.3]
+    control_ids: [RAX-C-0015]
+    origin: kb-backfill
+  shift: scope
+  component: agent
+  confidence: medium
+  framework: crewai-code-execution
+  references:
+    - https://docs.crewai.com/concepts/agents
+rule:
+  all:
+    - pattern: Agent($$$)
+    - has:
+        stopBy: end
+        kind: keyword_argument
+        all:
+          - has: { field: name, regex: '^(allow_code_execution)$' }
+          - has: { field: value, regex: '^True$' }
+    - not:
+        has:
+          stopBy: end
+          kind: keyword_argument
+          all:
+            - has: { field: name, regex: '^(code_execution_mode)$' }
+            - has: { field: value, regex: 'unsafe' }

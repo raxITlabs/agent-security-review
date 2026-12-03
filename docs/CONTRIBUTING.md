@@ -65,6 +65,22 @@ convention the artifact linter already emits, and set `severity: info`. (This is
 proposed convention introduced with the framework-coverage rules; the shift prefix
 is unchanged, so `count-rules.py` and `validate-rules.sh` treat them normally.)
 
+### Knowledge-base ids (`metadata.kb`)
+
+A rule can name the knowledge-base learning it checks. All keys are optional; `validate-rules.sh` checks their format.
+
+```yaml
+metadata:
+  kb:
+    detection_key: unsandboxed_code_exec   # what is being checked, from a fixed list
+    control_activities: [B006.3]            # Control activity ids
+    control_ids: [RAX-C-0015]               # Control ids
+    pattern_ids: [PAT-51dfb50e3faf]         # threat pattern ids, when the rule was learned from one
+    origin: kb-backfill                     # hand-written | kb-backfill | kb-generated
+```
+
+New KB-derived rules live in `kb-<name>.yml`, use `<shift>.kb.<name>` (or `<shift>.pos.kb.<name>`) as the id, start at `severity: info`, and need line-tagged cases in `fixtures/precision/` for both a match and a non-match.
+
 ## Test corpus
 
 `./scripts/run-fixtures.sh` clones each fixture from `fixtures/manifest.yaml`, runs the full rule pack, and reports per-fixture findings vs expected. Every rule must have at least one fixture with expected output.
