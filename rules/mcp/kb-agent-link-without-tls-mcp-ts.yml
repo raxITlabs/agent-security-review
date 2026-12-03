@@ -1,0 +1,43 @@
+id: sign.kb.agent-link-without-tls-mcp-ts
+language: typescript
+severity: info
+message: |-
+  MCP TypeScript client transport connects to a non-local server over plaintext http://.
+  Tool calls and tool results on that link can be read and changed in transit, which lets
+  a network attacker inject tool output into the agent.
+  Architectural fix: use https:// for remote MCP servers, or stdio for local ones (Shift 2, Sign).
+metadata:
+  owasp_agentic: [ASI07]
+  kb:
+    detection_key: agent_link_without_tls
+    control_activities: [B008.2]
+    control_ids: [RAX-C-0017]
+    origin: kb-backfill
+  shift: sign
+  component: mcp
+  confidence: medium
+  framework: mcp-typescript-sdk-client
+  references:
+    - https://modelcontextprotocol.io/specification/draft/basic/security_best_practices
+    - https://github.com/modelcontextprotocol/typescript-sdk
+rule:
+  all:
+    - any:
+        - pattern: new StreamableHTTPClientTransport($$$)
+        - pattern: new SSEClientTransport($$$)
+    - has:
+        stopBy: end
+        any:
+          - kind: string
+          - kind: template_string
+        all:
+          - regex: 'http://'
+          - not:
+              regex: 'http://(localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0|\$\{)'
+    - inside:
+        stopBy: end
+        kind: program
+        has:
+          stopBy: end
+          kind: import_statement
+          regex: "@modelcontextprotocol/(sdk|server|client|server-legacy)"

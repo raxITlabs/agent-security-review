@@ -1,0 +1,41 @@
+id: stop.kb.tool-call-without-human-approval-strands
+language: python
+severity: info
+message: |-
+  The code sets BYPASS_TOOL_CONSENT or STRANDS_NON_INTERACTIVE to "true" in the
+  process environment. strands_tools then skips the confirmation prompt before
+  shell commands, Python code, file writes and HTTP requests, so tool calls chosen
+  by the model run with no person in the loop.
+  Architectural fix: leave consent on for tools with side effects, or replace the prompt with an explicit policy check before execution (Shift 3, Stop).
+metadata:
+  owasp_agentic: [ASI02]
+  kb:
+    detection_key: tool_call_without_human_approval
+    control_activities: [D003.4]
+    control_ids: [RAX-C-0031]
+    origin: kb-backfill
+  shift: stop
+  component: control-flow
+  confidence: high
+  framework: strands-agents-tools
+  references:
+    - https://github.com/strands-agents/tools/blob/main/src/strands_tools/shell.py
+rule:
+  any:
+    - kind: assignment
+      all:
+        - has:
+            field: left
+            kind: subscript
+            all:
+              - has: { field: value, regex: '^os\.environ$' }
+              - has: { field: subscript, regex: '^["''](BYPASS_TOOL_CONSENT|STRANDS_NON_INTERACTIVE)["'']$' }
+        - has: { field: right, regex: '^["''](?i:true)["'']$' }
+    - kind: call
+      all:
+        - has: { field: function, regex: '^os\.environ\.setdefault$' }
+        - has:
+            field: arguments
+            all:
+              - has: { kind: string, nthChild: 1, regex: '^["''](BYPASS_TOOL_CONSENT|STRANDS_NON_INTERACTIVE)["'']$' }
+              - has: { kind: string, nthChild: 2, regex: '^["''](?i:true)["'']$' }

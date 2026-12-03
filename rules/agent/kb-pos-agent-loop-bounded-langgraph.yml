@@ -1,0 +1,38 @@
+id: scope.pos.kb.agent-loop-bounded-langgraph
+language: python
+severity: info
+message: |-
+  Positive evidence: a LangGraph run config sets recursion_limit to a small explicit number
+  (under 1000). Recent LangGraph releases default to a limit of about ten thousand steps, so
+  an explicit low limit is the working cap on how long one run can loop.
+  Architectural fix: none needed; keep the limit close to what the task needs (Shift 1, Scope).
+metadata:
+  owasp_agentic: [ASI08]
+  kb:
+    detection_key: agent_loop_unbounded
+    control_activities: [D003.2]
+    control_ids: [RAX-C-0031]
+    origin: kb-backfill
+  shift: scope
+  component: agent
+  confidence: medium
+  framework: langgraph-recursion-limit
+  references:
+    - https://docs.langchain.com/oss/python/langgraph/graph-api
+rule:
+  any:
+    - kind: pair
+      all:
+        - has: { field: key, regex: '^["'']recursion_limit["'']$' }
+        - has: { field: value, regex: '^[1-9][0-9]{0,2}$' }
+    - kind: keyword_argument
+      all:
+        - has: { field: name, regex: '^recursion_limit$' }
+        - has: { field: value, regex: '^[1-9][0-9]{0,2}$' }
+  inside:
+    stopBy: end
+    kind: module
+    has:
+      stopBy: end
+      kind: import_from_statement
+      regex: 'langgraph|langchain'

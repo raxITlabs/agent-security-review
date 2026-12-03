@@ -1,0 +1,44 @@
+id: scope.kb.agent-loop-unbounded-autogen
+language: python
+severity: info
+message: |-
+  An AutoGen AgentChat team (RoundRobinGroupChat, SelectorGroupChat or Swarm) is
+  built with neither termination_condition nor max_turns. The team then keeps
+  taking turns until something external stops it, so a confused or manipulated
+  agent can loop and spend model calls without limit.
+  Architectural fix: pass a termination_condition such as MaxMessageTermination, or set max_turns, on every team (Shift 1, Scope).
+metadata:
+  owasp_agentic: [ASI08]
+  kb:
+    detection_key: agent_loop_unbounded
+    control_activities: [D003.2]
+    control_ids: [RAX-C-0031]
+    origin: kb-backfill
+  shift: scope
+  component: agent
+  confidence: medium
+  framework: autogen-agentchat-teams
+  references:
+    - https://microsoft.github.io/autogen/stable/user-guide/agentchat-user-guide/tutorial/termination.html
+rule:
+  all:
+    - kind: call
+    - any:
+        - pattern: RoundRobinGroupChat($$$)
+        - pattern: SelectorGroupChat($$$)
+        - pattern: Swarm($$$)
+    - not:
+        has:
+          field: arguments
+          has:
+            any:
+              - kind: keyword_argument
+                has: { field: name, regex: '^(termination_condition|max_turns)$' }
+              - kind: dictionary_splat
+    - inside:
+        stopBy: end
+        kind: module
+        has:
+          stopBy: end
+          kind: import_from_statement
+          regex: 'autogen_agentchat'

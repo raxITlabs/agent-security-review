@@ -1,0 +1,24 @@
+id: scope.pos.kb.sandboxed-code-exec-semantic-kernel
+language: python
+severity: info
+message: |-
+  Positive evidence: Semantic Kernel's SessionsPythonTool is used for code
+  execution. It sends model-written Python to Azure Container Apps dynamic
+  sessions, an isolated remote sandbox, instead of running it on the host.
+  Architectural fix: none needed; keep code execution on the sessions plugin (Shift 1, Scope).
+metadata:
+  owasp_agentic: [ASI05]
+  kb:
+    detection_key: unsandboxed_code_exec
+    control_activities: [B006.3]
+    control_ids: [RAX-C-0015]
+    origin: kb-backfill
+  shift: scope
+  component: agent
+  confidence: high
+  framework: semantic-kernel-code-execution
+  references:
+    - https://github.com/microsoft/semantic-kernel/blob/main/python/semantic_kernel/core_plugins/sessions_python_tool/sessions_python_plugin.py
+rule:
+  kind: call
+  pattern: SessionsPythonTool($$$)

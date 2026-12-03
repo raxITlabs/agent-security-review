@@ -1,0 +1,46 @@
+id: stop.pos.kb.tool-policy-gate-claude-agent-sdk
+language: python
+severity: info
+message: |-
+  Positive evidence: Claude Agent SDK options attach a can_use_tool callback or a
+  PreToolUse hook, so code inspects each tool call and its input before it runs.
+  Architectural fix: none needed; keep the per-call check and do not combine it with
+  bypassPermissions, which skips it (Shift 3, Stop).
+metadata:
+  owasp_agentic: [ASI02]
+  kb:
+    detection_key: tool_call_without_allowlist
+    control_activities: [D003.1]
+    control_ids: [RAX-C-0031]
+    origin: kb-backfill
+  shift: stop
+  component: control-flow
+  confidence: medium
+  framework: claude-agent-sdk-permissions
+  references:
+    - https://docs.claude.com/en/docs/agent-sdk/permissions
+    - https://docs.claude.com/en/docs/agent-sdk/hooks
+rule:
+  all:
+    - pattern: ClaudeAgentOptions($$$)
+    - any:
+        - has:
+            stopBy: end
+            kind: keyword_argument
+            all:
+              - has: { field: name, regex: '^(can_use_tool)$' }
+              - not:
+                  has: { field: value, regex: '^None$' }
+        - has:
+            stopBy: end
+            kind: keyword_argument
+            all:
+              - has: { field: name, regex: '^(hooks)$' }
+              - has: { stopBy: end, kind: string, regex: 'PreToolUse' }
+    - not:
+        has:
+          stopBy: end
+          kind: keyword_argument
+          all:
+            - has: { field: name, regex: '^(permission_mode)$' }
+            - has: { field: value, regex: 'bypassPermissions' }

@@ -1,0 +1,43 @@
+id: scope.kb.over-broad-agent-permissions-langchain
+language: python
+severity: info
+message: |-
+  A LangChain toolkit, tool loader or graph QA chain is created with allow_dangerous_requests=True
+  or allow_dangerous_tools=True. These switches let the model send HTTP requests to any URL it
+  chooses, or run queries and tools LangChain blocks by default, so injected text can reach
+  internal services or change data.
+  Architectural fix: give the agent a narrow tool bound to an allowlist of hosts or a read-only
+  database role instead of turning on the general switch (Shift 1, Scope).
+metadata:
+  owasp_agentic: [ASI03]
+  kb:
+    detection_key: over_broad_agent_permissions
+    control_activities: [B006.1]
+    control_ids: [RAX-C-0015]
+    pattern_ids: [PAT-073a1ba090bd]
+    origin: kb-backfill
+  shift: scope
+  component: agent
+  confidence: high
+  framework: langchain-dangerous-requests
+  references:
+    - https://python.langchain.com/docs/security/
+    - https://python.langchain.com/api_reference/community/agent_toolkits/langchain_community.agent_toolkits.openapi.toolkit.RequestsToolkit.html
+rule:
+  kind: call
+  all:
+    - has:
+        field: arguments
+        kind: argument_list
+        has:
+          kind: keyword_argument
+          all:
+            - has: { field: name, regex: '^(allow_dangerous_requests|allow_dangerous_tools)$' }
+            - has: { field: value, regex: '^True$' }
+    - inside:
+        stopBy: end
+        kind: module
+        has:
+          stopBy: end
+          kind: import_from_statement
+          regex: 'langchain'

@@ -1,0 +1,36 @@
+id: scope.pos.kb.agent-loop-bounded-vercel-ai-ts
+language: typescript
+severity: info
+message: |-
+  Positive evidence: a Vercel AI SDK call or agent sets stopWhen with stepCountIs / isStepCount,
+  which caps the number of tool-calling steps in one run.
+  Architectural fix: none needed; keep the step cap low enough to bound cost (Shift 1, Scope).
+metadata:
+  owasp_agentic: [ASI08]
+  kb:
+    detection_key: agent_loop_unbounded
+    control_activities: [D003.2]
+    control_ids: [RAX-C-0031]
+    origin: kb-backfill
+  shift: scope
+  component: agent
+  confidence: high
+  framework: vercel-ai-sdk-loop-control
+  references:
+    - https://ai-sdk.dev/docs/agents/loop-control
+rule:
+  all:
+    - kind: pair
+    - has: { field: key, regex: '^stopWhen$' }
+    - has:
+        stopBy: end
+        any:
+          - pattern: stepCountIs($$$)
+          - pattern: isStepCount($$$)
+    - inside:
+        stopBy: end
+        kind: program
+        has:
+          stopBy: end
+          kind: import_statement
+          regex: "from\\s+['\"]ai['\"]"

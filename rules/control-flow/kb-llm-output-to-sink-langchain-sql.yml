@@ -1,0 +1,43 @@
+id: stop.kb.llm-output-to-sink-langchain-sql
+language: python
+severity: info
+message: |-
+  A LangChain SQL agent, toolkit, query tool or SQLDatabaseChain is created. These helpers
+  execute SQL that the model writes directly against the connected database, so a prompt
+  injection in user input or retrieved text becomes a database query with the connection's
+  full privileges.
+  Architectural fix: connect with a read-only, least-privilege database role limited to the
+  needed tables and views, and put a human or policy check in front of any write (Shift 3, Stop).
+metadata:
+  owasp_agentic: [ASI05]
+  kb:
+    detection_key: llm_output_to_sink
+    control_activities: [C006.1]
+    control_ids: [RAX-C-0025]
+    pattern_ids: [PAT-4e1dbf215e16, PAT-323661f8c9a7]
+    origin: kb-backfill
+  shift: stop
+  component: control-flow
+  confidence: medium
+  framework: langchain-sql
+  references:
+    - https://python.langchain.com/docs/tutorials/sql_qa/
+    - https://docs.langchain.com/oss/python/langchain/sql-agent
+rule:
+  kind: call
+  all:
+    - any:
+        - pattern: create_sql_agent($$$)
+        - pattern: SQLDatabaseToolkit($$$)
+        - pattern: QuerySQLDatabaseTool($$$)
+        - pattern: QuerySQLDataBaseTool($$$)
+        - pattern: SQLDatabaseChain($$$)
+        - pattern: SQLDatabaseChain.from_llm($$$)
+        - pattern: SQLDatabaseSequentialChain.from_llm($$$)
+    - inside:
+        stopBy: end
+        kind: module
+        has:
+          stopBy: end
+          kind: import_from_statement
+          regex: 'langchain'

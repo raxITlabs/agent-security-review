@@ -1,0 +1,41 @@
+id: scope.pos.kb.agent-loop-bounded-agno
+language: python
+severity: info
+message: |-
+  Positive evidence: an Agno (or phidata) Agent or Team sets tool_call_limit, which
+  caps how many tool calls one run may make before the agent stops calling tools.
+  Architectural fix: none needed; keep tool_call_limit set to the smallest value the task needs (Shift 1, Scope).
+metadata:
+  owasp_agentic: [ASI08]
+  kb:
+    detection_key: agent_loop_unbounded
+    control_activities: [D003.2]
+    control_ids: [RAX-C-0031]
+    origin: kb-backfill
+  shift: scope
+  component: agent
+  confidence: high
+  framework: agno-agent
+  references:
+    - https://github.com/agno-agi/agno/blob/main/libs/agno/agno/agent/agent.py
+rule:
+  all:
+    - kind: call
+    - any:
+        - pattern: Agent($$$)
+        - pattern: Team($$$)
+    - has:
+        field: arguments
+        has:
+          kind: keyword_argument
+          all:
+            - has: { field: name, regex: '^tool_call_limit$' }
+            - not:
+                has: { field: value, regex: '^None$' }
+    - inside:
+        stopBy: end
+        kind: module
+        has:
+          stopBy: end
+          kind: import_from_statement
+          regex: '^from\s+(agno|phi)\.'

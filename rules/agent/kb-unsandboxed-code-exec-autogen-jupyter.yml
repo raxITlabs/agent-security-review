@@ -1,0 +1,34 @@
+id: scope.kb.unsandboxed-code-exec-autogen-jupyter
+language: python
+severity: info
+message: |-
+  AutoGen's autogen_ext JupyterCodeExecutor runs code in a local Jupyter kernel on
+  the host machine; its own docstring warns that it executes code locally. Wired to
+  an agent or PythonCodeExecutionTool, model-written code runs with the host
+  process's rights.
+  Architectural fix: use DockerCommandLineCodeExecutor or DockerJupyterCodeExecutor so generated code runs in a container (Shift 1, Scope).
+metadata:
+  owasp_agentic: [ASI05]
+  kb:
+    detection_key: unsandboxed_code_exec
+    control_activities: [B006.3]
+    control_ids: [RAX-C-0015]
+    pattern_ids: [PAT-9fcb6678b966, PAT-7575073bfd67]
+    origin: kb-backfill
+  shift: scope
+  component: agent
+  confidence: high
+  framework: autogen-code-execution
+  references:
+    - https://microsoft.github.io/autogen/stable/reference/python/autogen_ext.code_executors.jupyter.html
+rule:
+  all:
+    - kind: call
+    - pattern: JupyterCodeExecutor($$$)
+    - inside:
+        stopBy: end
+        kind: module
+        has:
+          stopBy: end
+          kind: import_from_statement
+          regex: 'autogen_ext\.code_executors\.jupyter'

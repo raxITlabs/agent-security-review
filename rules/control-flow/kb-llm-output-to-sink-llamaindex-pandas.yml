@@ -1,0 +1,35 @@
+id: stop.kb.llm-output-to-sink-llamaindex-pandas
+language: python
+severity: info
+message: |-
+  A LlamaIndex PandasQueryEngine is created. It asks the model to write pandas code for each
+  question and evaluates that code in the application process, so a crafted question or
+  dataframe content can run code on the host. LlamaIndex documents this engine as unsuitable
+  for production without heavy sandboxing.
+  Architectural fix: run the engine only inside an isolated sandbox with no credentials, or
+  replace it with fixed, parameterised dataframe queries (Shift 3, Stop).
+metadata:
+  owasp_agentic: [ASI05]
+  kb:
+    detection_key: llm_output_to_sink
+    control_activities: [C006.1]
+    control_ids: [RAX-C-0025]
+    pattern_ids: [PAT-cbee8d85d60f, PAT-7575073bfd67]
+    origin: kb-backfill
+  shift: stop
+  component: control-flow
+  confidence: high
+  framework: llamaindex-pandas-query-engine
+  references:
+    - https://docs.llamaindex.ai/en/stable/examples/query_engine/pandas_query_engine/
+rule:
+  kind: call
+  all:
+    - pattern: PandasQueryEngine($$$)
+    - inside:
+        stopBy: end
+        kind: module
+        has:
+          stopBy: end
+          kind: import_from_statement
+          regex: 'llama_index'

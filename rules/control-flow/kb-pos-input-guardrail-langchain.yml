@@ -1,0 +1,35 @@
+id: stop.pos.kb.input-guardrail-langchain
+language: python
+severity: info
+message: |-
+  Positive evidence: a LangChain agent uses PIIMiddleware, which checks messages for personal
+  data such as email addresses, card numbers or IP addresses (or a custom detector) and redacts, masks, hashes or blocks them
+  before they reach the model.
+  Architectural fix: none needed; keep the middleware on user input and consider turning on
+  apply_to_tool_results and apply_to_output as well (Shift 3, Stop).
+metadata:
+  owasp_agentic: [ASI01]
+  kb:
+    detection_key: missing_input_guardrail
+    control_activities: [B002.4]
+    control_ids: [RAX-C-0011]
+    origin: kb-backfill
+  shift: stop
+  component: control-flow
+  confidence: medium
+  framework: langchain-v1-pii-middleware
+  references:
+    - https://docs.langchain.com/oss/python/langchain/guardrails
+rule:
+  kind: call
+  all:
+    - pattern: PIIMiddleware($$$)
+    - not:
+        has:
+          field: arguments
+          kind: argument_list
+          has:
+            kind: keyword_argument
+            all:
+              - has: { field: name, regex: '^apply_to_input$' }
+              - has: { field: value, regex: '^False$' }

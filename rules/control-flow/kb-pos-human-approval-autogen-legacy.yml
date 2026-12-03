@@ -1,0 +1,30 @@
+id: stop.pos.kb.human-approval-autogen-legacy
+language: python
+severity: info
+message: |-
+  Positive evidence: a legacy AutoGen / AG2 agent sets human_input_mode="ALWAYS", so
+  a person is asked for input or approval on every turn before the agent replies or
+  executes code.
+  Architectural fix: none needed; keep human_input_mode="ALWAYS" on agents with side effects (Shift 3, Stop).
+metadata:
+  owasp_agentic: [ASI02]
+  kb:
+    detection_key: tool_call_without_human_approval
+    control_activities: [D003.4]
+    control_ids: [RAX-C-0031]
+    origin: kb-backfill
+  shift: stop
+  component: control-flow
+  confidence: medium
+  framework: autogen-legacy-human-input
+  references:
+    - https://microsoft.github.io/autogen/0.2/docs/tutorial/human-in-the-loop/
+rule:
+  kind: call
+  has:
+    field: arguments
+    has:
+      kind: keyword_argument
+      all:
+        - has: { field: name, regex: '^human_input_mode$' }
+        - has: { field: value, regex: '^["'']ALWAYS["'']$' }

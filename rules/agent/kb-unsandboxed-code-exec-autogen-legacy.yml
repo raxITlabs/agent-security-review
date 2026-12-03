@@ -1,0 +1,35 @@
+id: scope.kb.unsandboxed-code-exec-autogen-legacy
+language: python
+severity: info
+message: |-
+  A legacy AutoGen / AG2 code_execution_config sets "use_docker": False or selects
+  the "commandline-local" or "ipython-embedded" executor, so code blocks written by
+  the model run directly on the host. A prompt injection that reaches the agent can
+  then run commands with the process's own rights.
+  Architectural fix: keep "use_docker" on (or pass a DockerCommandLineCodeExecutor) so generated code runs in a container (Shift 1, Scope).
+metadata:
+  owasp_agentic: [ASI05]
+  kb:
+    detection_key: unsandboxed_code_exec
+    control_activities: [B006.3]
+    control_ids: [RAX-C-0015]
+    pattern_ids: [PAT-9fcb6678b966, PAT-7575073bfd67]
+    origin: kb-backfill
+  shift: scope
+  component: agent
+  confidence: high
+  framework: autogen-legacy-code-execution
+  references:
+    - https://microsoft.github.io/autogen/0.2/docs/tutorial/code-executors/
+    - https://github.com/ag2ai/ag2/blob/v0.9.0/autogen/agentchat/conversable_agent.py
+rule:
+  kind: pair
+  inside:
+    kind: dictionary
+  any:
+    - all:
+        - has: { field: key, regex: '^["'']use_docker["'']$' }
+        - has: { field: value, regex: '^False$' }
+    - all:
+        - has: { field: key, regex: '^["'']executor["'']$' }
+        - has: { field: value, regex: '^["''](commandline-local|ipython-embedded)["'']$' }

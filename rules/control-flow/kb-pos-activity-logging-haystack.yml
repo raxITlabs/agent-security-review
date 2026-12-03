@@ -1,0 +1,41 @@
+id: stop.pos.kb.activity-logging-haystack
+language: python
+severity: info
+message: |-
+  Positive evidence: Haystack tracing is turned on, either with haystack.tracing.enable_tracing(...)
+  or by adding a LangfuseConnector component, so pipeline and agent runs, component calls and
+  tool steps are recorded as spans.
+  Architectural fix: none needed; keep tracing on and restrict who can read the traces (Shift 3, Stop).
+metadata:
+  owasp_agentic: [ASI10]
+  kb:
+    detection_key: agent_activity_logging
+    control_activities: [E015.1]
+    control_ids: [RAX-C-0045]
+    origin: kb-backfill
+  shift: stop
+  component: control-flow
+  confidence: high
+  framework: haystack-tracing
+  references:
+    - https://docs.haystack.deepset.ai/docs/tracing
+rule:
+  kind: call
+  all:
+    - any:
+        - pattern: enable_tracing($$$)
+        - pattern: tracing.enable_tracing($$$)
+        - pattern: haystack.tracing.enable_tracing($$$)
+        - pattern: LangfuseConnector($$$)
+    - inside:
+        stopBy: end
+        kind: module
+        any:
+          - has:
+              stopBy: end
+              kind: import_from_statement
+              regex: 'haystack'
+          - has:
+              stopBy: end
+              kind: import_statement
+              regex: 'haystack'

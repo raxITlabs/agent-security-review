@@ -1,0 +1,31 @@
+id: stop.kb.tracing-disabled-openai-agents-ts
+language: typescript
+severity: info
+message: |-
+  OpenAI Agents SDK for JavaScript calls setTracingDisabled(true). Agent runs, tool calls and
+  handoffs are then not traced, which removes the record needed to investigate misuse.
+  Architectural fix: keep tracing on, or send traces to your own exporter if data must not leave
+  your environment (Shift 3, Stop).
+metadata:
+  owasp_agentic: [ASI10]
+  kb:
+    detection_key: agent_activity_logging
+    control_activities: [E015.1, D003.3]
+    control_ids: [RAX-C-0045, RAX-C-0031]
+    origin: kb-backfill
+  shift: stop
+  component: control-flow
+  confidence: high
+  framework: openai-agents-js-tracing
+  references:
+    - https://openai.github.io/openai-agents-js/guides/tracing/
+rule:
+  all:
+    - pattern: setTracingDisabled(true)
+    - inside:
+        stopBy: end
+        kind: program
+        has:
+          stopBy: end
+          kind: import_statement
+          regex: "@openai/agents"

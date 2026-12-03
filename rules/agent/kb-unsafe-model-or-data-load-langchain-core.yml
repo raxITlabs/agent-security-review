@@ -1,0 +1,52 @@
+id: scope.kb.unsafe-model-or-data-load-langchain-core
+language: python
+severity: info
+message: |-
+  LangChain's serialized-object loader (langchain_core.load.load or loads) is called with
+  secrets_from_env=True or init_validator=None. With secrets_from_env on, a crafted payload can
+  name any environment variable and have its value placed into the revived object; with the
+  validator off, constructors such as Jinja2 templates run without the default checks.
+  Architectural fix: keep secrets_from_env=False, keep the default init_validator, pass secrets
+  explicitly through secrets_map and set allowed_objects="messages" for data you did not write (Shift 1, Scope).
+metadata:
+  owasp_agentic: [ASI04]
+  kb:
+    detection_key: unsafe_model_or_data_load
+    control_activities: [B008.5]
+    control_ids: [RAX-C-0017]
+    pattern_ids: [PAT-f6a0487e1e04]
+    origin: kb-backfill
+  shift: scope
+  component: agent
+  confidence: high
+  framework: langchain-core-load
+  references:
+    - https://python.langchain.com/api_reference/core/load/langchain_core.load.load.loads.html
+    - https://python.langchain.com/docs/security/
+rule:
+  kind: call
+  all:
+    - any:
+        - pattern: load($$$)
+        - pattern: loads($$$)
+        - pattern: $MOD.load($$$)
+        - pattern: $MOD.loads($$$)
+    - has:
+        field: arguments
+        kind: argument_list
+        has:
+          kind: keyword_argument
+          any:
+            - all:
+                - has: { field: name, regex: '^secrets_from_env$' }
+                - has: { field: value, regex: '^True$' }
+            - all:
+                - has: { field: name, regex: '^init_validator$' }
+                - has: { field: value, regex: '^None$' }
+    - inside:
+        stopBy: end
+        kind: module
+        has:
+          stopBy: end
+          kind: import_from_statement
+          regex: 'langchain_core\.load|langchain\.load|langchain_core import load'

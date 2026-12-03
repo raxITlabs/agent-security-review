@@ -1,0 +1,33 @@
+id: stop.pos.kb.human-approval-langchain
+language: python
+severity: info
+message: |-
+  Positive evidence: a LangChain agent uses HumanInTheLoopMiddleware with interrupt_on, so
+  calls to the listed tools pause until a person approves, edits or rejects them.
+  Architectural fix: none needed; keep every tool that writes, sends or deletes in interrupt_on (Shift 3, Stop).
+metadata:
+  owasp_agentic: [ASI02]
+  kb:
+    detection_key: tool_call_without_human_approval
+    control_activities: [D003.4]
+    control_ids: [RAX-C-0031]
+    origin: kb-backfill
+  shift: stop
+  component: control-flow
+  confidence: high
+  framework: langchain-v1-human-in-the-loop
+  references:
+    - https://docs.langchain.com/oss/python/langchain/human-in-the-loop
+rule:
+  kind: call
+  all:
+    - pattern: HumanInTheLoopMiddleware($$$)
+    - has:
+        field: arguments
+        kind: argument_list
+        has:
+          kind: keyword_argument
+          all:
+            - has: { field: name, regex: '^interrupt_on$' }
+            - not:
+                has: { field: value, regex: '^\{\s*\}$' }

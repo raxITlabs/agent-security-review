@@ -1,0 +1,37 @@
+id: stop.pos.kb.human-approval-openai-agents-ts
+language: typescript
+severity: info
+message: |-
+  Positive evidence: an OpenAI Agents SDK for JavaScript tool sets needsApproval, so the run
+  pauses with an interruption until a person approves or rejects the call.
+  Architectural fix: none needed; keep approval on tools with side effects (Shift 3, Stop).
+metadata:
+  owasp_agentic: [ASI02]
+  kb:
+    detection_key: tool_call_without_human_approval
+    control_activities: [D003.4]
+    control_ids: [RAX-C-0031]
+    origin: kb-backfill
+  shift: stop
+  component: control-flow
+  confidence: high
+  framework: openai-agents-js-human-in-the-loop
+  references:
+    - https://openai.github.io/openai-agents-js/guides/human-in-the-loop/
+rule:
+  all:
+    - pattern: tool($$$)
+    - has:
+        stopBy: end
+        kind: pair
+        all:
+          - has: { field: key, regex: '^(needsApproval)$' }
+          - not:
+              has: { field: value, regex: '^false$' }
+    - inside:
+        stopBy: end
+        kind: program
+        has:
+          stopBy: end
+          kind: import_statement
+          regex: "@openai/agents"

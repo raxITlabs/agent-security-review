@@ -1,0 +1,42 @@
+id: scope.kb.unsandboxed-code-exec-langchain-dataframe
+language: python
+severity: info
+message: |-
+  A LangChain experimental agent or chain is created with allow_dangerous_code=True. The
+  pandas, CSV, Spark and Xorbits dataframe agents and PALChain run model-written Python in the
+  application's own process, so a prompt that steers the model can run any code on the host.
+  Architectural fix: run the generated code in an isolated sandbox (container or remote
+  interpreter) with no credentials, or replace the agent with fixed, parameterised queries (Shift 1, Scope).
+metadata:
+  owasp_agentic: [ASI05]
+  kb:
+    detection_key: unsandboxed_code_exec
+    control_activities: [B006.3]
+    control_ids: [RAX-C-0015]
+    pattern_ids: [PAT-7575073bfd67, PAT-cbee8d85d60f]
+    origin: kb-backfill
+  shift: scope
+  component: agent
+  confidence: high
+  framework: langchain-experimental-code-execution
+  references:
+    - https://python.langchain.com/docs/security/
+    - https://python.langchain.com/api_reference/experimental/agents/langchain_experimental.agents.agent_toolkits.pandas.base.create_pandas_dataframe_agent.html
+rule:
+  kind: call
+  all:
+    - has:
+        field: arguments
+        kind: argument_list
+        has:
+          kind: keyword_argument
+          all:
+            - has: { field: name, regex: '^allow_dangerous_code$' }
+            - has: { field: value, regex: '^True$' }
+    - inside:
+        stopBy: end
+        kind: module
+        has:
+          stopBy: end
+          kind: import_from_statement
+          regex: 'langchain'

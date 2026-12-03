@@ -1,0 +1,41 @@
+id: scope.kb.unsafe-model-or-data-load-smolagents
+language: python
+severity: info
+message: |-
+  smolagents loads a tool or agent from the Hugging Face Hub with trust_remote_code=True.
+  The downloaded Python code runs in the application's process with its permissions, so
+  whoever controls that Hub repo controls the host.
+  Architectural fix: pin the Hub repo to a reviewed revision you own, or vendor the tool
+  code into the project instead of loading it remotely (Shift 1, Scope).
+metadata:
+  owasp_agentic: [ASI04]
+  kb:
+    detection_key: unsafe_model_or_data_load
+    control_activities: [B008.5]
+    control_ids: [RAX-C-0017]
+    origin: kb-backfill
+  shift: scope
+  component: agent
+  confidence: high
+  framework: smolagents-hub-tools
+  references:
+    - https://huggingface.co/docs/smolagents/reference/tools
+rule:
+  kind: call
+  all:
+    - any:
+        - pattern: load_tool($$$)
+        - pattern: $X.from_hub($$$)
+    - has:
+        stopBy: end
+        kind: keyword_argument
+        all:
+          - has: { field: name, regex: '^(trust_remote_code)$' }
+          - has: { field: value, regex: '^True$' }
+    - inside:
+        stopBy: end
+        kind: module
+        has:
+          stopBy: end
+          kind: import_from_statement
+          regex: 'smolagents'

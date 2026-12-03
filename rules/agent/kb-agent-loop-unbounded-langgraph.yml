@@ -1,0 +1,43 @@
+id: scope.kb.agent-loop-unbounded-langgraph
+language: python
+severity: info
+message: |-
+  A LangGraph run config sets recursion_limit to 1000 or more, or to sys.maxsize or
+  float("inf"). The recursion limit is the only built-in cap on how many super-steps a graph
+  takes, so a model that keeps calling tools can loop for a very long time and run up cost.
+  Architectural fix: set recursion_limit to the number of steps the task really needs, and add
+  a per-run token or cost budget (Shift 1, Scope).
+metadata:
+  owasp_agentic: [ASI08]
+  kb:
+    detection_key: agent_loop_unbounded
+    control_activities: [D003.2]
+    control_ids: [RAX-C-0031]
+    origin: kb-backfill
+  shift: scope
+  component: agent
+  confidence: medium
+  framework: langgraph-recursion-limit
+  references:
+    - https://docs.langchain.com/oss/python/langgraph/graph-api
+rule:
+  any:
+    - kind: pair
+      all:
+        - has: { field: key, regex: '^["'']recursion_limit["'']$' }
+        - has:
+            field: value
+            regex: '^([0-9]{4,}|[0-9_]{5,}|sys\.maxsize|math\.inf|float\(["'']inf["'']\)|10\s*\*\*\s*[3-9])$'
+    - kind: keyword_argument
+      all:
+        - has: { field: name, regex: '^recursion_limit$' }
+        - has:
+            field: value
+            regex: '^([0-9]{4,}|[0-9_]{5,}|sys\.maxsize|math\.inf|float\(["'']inf["'']\)|10\s*\*\*\s*[3-9])$'
+  inside:
+    stopBy: end
+    kind: module
+    has:
+      stopBy: end
+      kind: import_from_statement
+      regex: 'langgraph|langchain'

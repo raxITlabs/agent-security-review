@@ -1,0 +1,37 @@
+id: stop.pos.kb.human-approval-google-adk
+language: python
+severity: info
+message: |-
+  Positive evidence: a Google ADK FunctionTool sets require_confirmation, so the run
+  pauses for a person to confirm the call before the tool executes.
+  Architectural fix: none needed; keep confirmation on tools with side effects (Shift 3, Stop).
+metadata:
+  owasp_agentic: [ASI02]
+  kb:
+    detection_key: tool_call_without_human_approval
+    control_activities: [D003.4]
+    control_ids: [RAX-C-0031]
+    origin: kb-backfill
+  shift: stop
+  component: control-flow
+  confidence: high
+  framework: google-adk-tool-confirmation
+  references:
+    - https://google.github.io/adk-docs/tools-custom/confirmation/
+rule:
+  all:
+    - pattern: FunctionTool($$$)
+    - has:
+        stopBy: end
+        kind: keyword_argument
+        all:
+          - has: { field: name, regex: '^(require_confirmation)$' }
+          - not:
+              has: { field: value, regex: '^(False|None)$' }
+    - inside:
+        stopBy: end
+        kind: module
+        has:
+          stopBy: end
+          kind: import_from_statement
+          regex: 'google\.adk'

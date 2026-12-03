@@ -1,0 +1,39 @@
+id: scope.pos.kb.llm-output-limit-crewai
+language: python
+severity: info
+message: |-
+  Positive evidence: a CrewAI LLM is configured with max_tokens or timeout, so a
+  single model call has a bounded output size or wall-clock time.
+  Architectural fix: none needed; keep both limits on every model client the crew uses (Shift 1, Scope).
+metadata:
+  owasp_agentic: [ASI08]
+  kb:
+    detection_key: llm_call_without_output_limit
+    control_activities: [B009.1]
+    control_ids: [RAX-C-0018]
+    origin: kb-backfill
+  shift: scope
+  component: agent
+  confidence: medium
+  framework: crewai-llm
+  references:
+    - https://docs.crewai.com/concepts/llms
+rule:
+  all:
+    - kind: call
+    - pattern: LLM($$$)
+    - has:
+        field: arguments
+        has:
+          kind: keyword_argument
+          all:
+            - has: { field: name, regex: '^(max_tokens|timeout)$' }
+            - not:
+                has: { field: value, regex: '^None$' }
+    - inside:
+        stopBy: end
+        kind: module
+        has:
+          stopBy: end
+          kind: import_from_statement
+          regex: '(?s)^from\s+crewai(\.llm)?\s+import\s.*\bLLM\b'

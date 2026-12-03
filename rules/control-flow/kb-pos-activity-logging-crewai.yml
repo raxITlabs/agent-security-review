@@ -1,0 +1,42 @@
+id: stop.pos.kb.activity-logging-crewai
+language: python
+severity: info
+message: |-
+  Positive evidence: a CrewAI Crew or Agent registers step_callback or task_callback,
+  so each agent step or finished task is handed to application code that can
+  record it for audit.
+  Architectural fix: none needed; keep the callbacks writing to a durable audit log (Shift 3, Stop).
+metadata:
+  owasp_agentic: [ASI10]
+  kb:
+    detection_key: agent_activity_logging
+    control_activities: [E015.1]
+    control_ids: [RAX-C-0045]
+    origin: kb-backfill
+  shift: stop
+  component: control-flow
+  confidence: medium
+  framework: crewai-callbacks
+  references:
+    - https://docs.crewai.com/concepts/crews
+rule:
+  all:
+    - kind: call
+    - any:
+        - pattern: Crew($$$)
+        - pattern: Agent($$$)
+    - has:
+        field: arguments
+        has:
+          kind: keyword_argument
+          all:
+            - has: { field: name, regex: '^(step_callback|task_callback)$' }
+            - not:
+                has: { field: value, regex: '^None$' }
+    - inside:
+        stopBy: end
+        kind: module
+        has:
+          stopBy: end
+          kind: import_from_statement
+          regex: '^from\s+crewai'
