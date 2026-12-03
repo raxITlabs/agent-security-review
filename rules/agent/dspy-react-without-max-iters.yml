@@ -8,6 +8,11 @@ message: |-
   errors. Architectural fix: set `max_iters` to a budget aligned with the task
   rather than inheriting the default (Shift 1, Scope).
 metadata:
+  owasp_agentic: [ASI02, ASI08]
+  kb:
+    control_activities: [D003.2]
+    control_ids: [RAX-C-0031]
+    origin: hand-written
   shift: scope
   component: agent
   confidence: medium

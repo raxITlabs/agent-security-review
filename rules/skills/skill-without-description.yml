@@ -5,6 +5,7 @@ message: |-
   Skill / tool function lacks docstring or description. LLM cannot reason about when to call it; defaults to over-use.
   Architectural fix: every tool needs an explicit description bounding its purpose (Shift 1).
 metadata:
+  owasp_agentic: [ASI02]
   shift: scope
   component: skills
   framework: openai-agents-sdk-best-practices

@@ -9,6 +9,11 @@ message: |-
   Architectural fix: render every chunk with its source URL + trust label alongside the
   content, e.g. f"Source: {d.metadata.get('source')}\nContent: {d.page_content}" (Shift 1).
 metadata:
+  owasp_agentic: [ASI01, ASI06]
+  kb:
+    control_activities: [D001.2]
+    control_ids: [RAX-C-0030]
+    origin: hand-written
   shift: scope
   component: memory
   maestro_layer: L2

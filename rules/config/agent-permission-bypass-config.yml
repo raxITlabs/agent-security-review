@@ -7,6 +7,11 @@ message: |-
   guard that stops an injected agent from running arbitrary tools/commands is turned off.
   Architectural fix: keep an approval gate in production agent configs; never ship YOLO / bypass (Shift 2).
 metadata:
+  owasp_agentic: [ASI03, ASI05]
+  kb:
+    control_activities: [D003.4, B006.1]
+    control_ids: [RAX-C-0015, RAX-C-0031]
+    origin: hand-written
   shift: sign
   component: config
   confidence: high

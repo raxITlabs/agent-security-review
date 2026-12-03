@@ -5,6 +5,11 @@ message: |-
   An LLM tool is declared that exposes code or shell execution (a python / bash / shell / code_interpreter / repl tool, or one whose description says it executes code or commands). The model can run arbitrary code — the most direct LLM-output-to-RCE surface an agent can expose.
   Architectural fix: avoid a general code/shell tool if possible; if required, run it in a real sandbox (container / gVisor / seccomp), behind an explicit human-approval gate, with a command allowlist — and treat those controls as load-bearing (Shift 1).
 metadata:
+  owasp_agentic: [ASI05, ASI02]
+  kb:
+    control_activities: [B006.3]
+    control_ids: [RAX-C-0015]
+    origin: hand-written
   shift: scope
   component: mcp
   confidence: high

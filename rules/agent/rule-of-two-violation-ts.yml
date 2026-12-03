@@ -7,6 +7,11 @@ message: |-
   [C] state change / external comm. This is the lethal trifecta.
   Architectural fix: split into specialized agents OR require human-in-the-loop before action (Shift 1).
 metadata:
+  owasp_agentic: [ASI01, ASI02]
+  kb:
+    control_activities: [B006.1]
+    control_ids: [RAX-C-0015]
+    origin: hand-written
   shift: scope
   component: agent
   framework: meta-rule-of-two

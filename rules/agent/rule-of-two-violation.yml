@@ -6,6 +6,11 @@ message: |-
   [A] untrusted input ingestion, [B] sensitive data access, [C] state change / external comm.
   Architectural fix: remove one capability OR require human-in-the-loop approval before action.
 metadata:
+  owasp_agentic: [ASI01, ASI02]
+  kb:
+    control_activities: [B006.1]
+    control_ids: [RAX-C-0015]
+    origin: hand-written
   shift: scope
   framework: meta-rule-of-two
   properties: [untrusted_input, sensitive_access, state_change]

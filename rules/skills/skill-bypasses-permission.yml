@@ -5,6 +5,11 @@ message: |-
   Skill / Claude Code config sets dangerously-skip-permissions or bypassPermissions. Disables the deny-by-default gate.
   Architectural fix: never bypass permission gates in production agents (Shift 2).
 metadata:
+  owasp_agentic: [ASI03, ASI05]
+  kb:
+    control_activities: [D003.4]
+    control_ids: [RAX-C-0031]
+    origin: hand-written
   shift: sign
   component: skills
   framework: anthropic-claude-code-best-practices

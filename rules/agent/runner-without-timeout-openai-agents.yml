@@ -6,6 +6,11 @@ message: |-
   generates indefinitely. Architectural fix: thread a per-request
   timeout aligned with cost budget (Shift 1).
 metadata:
+  owasp_agentic: [ASI08]
+  kb:
+    control_activities: [B009.1]
+    control_ids: [RAX-C-0018]
+    origin: hand-written
   shift: scope
   component: agent
   maestro_layer: L1

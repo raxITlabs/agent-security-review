@@ -6,6 +6,11 @@ message: |-
   bounding the model-turn / tool-call / token budget for the run. This is the
   recommended denial-of-wallet control for an agent loop (Shift 1, Scope).
 metadata:
+  owasp_agentic: [ASI02, ASI08]
+  kb:
+    control_activities: [D003.2, B009.1]
+    control_ids: [RAX-C-0018, RAX-C-0031]
+    origin: hand-written
   shift: scope
   component: agent
   confidence: high

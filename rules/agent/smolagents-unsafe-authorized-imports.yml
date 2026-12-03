@@ -10,6 +10,11 @@ message: |-
   is set. Architectural fix: authorize only the specific compute libraries the
   task needs; never grant "*" or host/OS modules (Shift 1, Scope).
 metadata:
+  owasp_agentic: [ASI05]
+  kb:
+    control_activities: [B006.3]
+    control_ids: [RAX-C-0015]
+    origin: hand-written
   shift: scope
   component: agent
   confidence: high

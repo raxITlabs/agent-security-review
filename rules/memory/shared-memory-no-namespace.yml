@@ -5,6 +5,11 @@ message: |-
   Memory write to shared store without per-agent / per-tenant namespace. Brooks Dropbox pattern — one poisoned write contaminates all readers.
   Architectural fix: namespace memory keys with agent_id / tenant_id (Shift 1).
 metadata:
+  owasp_agentic: [ASI06]
+  kb:
+    control_activities: [A005.2]
+    control_ids: [RAX-C-0005]
+    origin: hand-written
   shift: scope
   component: memory
   framework: kill-the-god-agent-brooks

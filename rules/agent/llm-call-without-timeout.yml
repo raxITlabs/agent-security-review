@@ -5,6 +5,11 @@ message: |-
   LLM call / client has no explicit timeout. Denial-of-wallet risk from runaway requests.
   Architectural fix: set a per-request timeout aligned with the cost budget (Shift 1).
 metadata:
+  owasp_agentic: []
+  kb:
+    control_activities: [B009.1]
+    control_ids: [RAX-C-0018]
+    origin: hand-written
   shift: scope
   component: agent
   confidence: medium

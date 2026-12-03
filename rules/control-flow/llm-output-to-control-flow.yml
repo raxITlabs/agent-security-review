@@ -7,6 +7,11 @@ message: |-
   Architectural fix: use a Quarantined LLM that returns typed/validated values; do
   not branch on raw LLM output (Shift 3).
 metadata:
+  owasp_agentic: [ASI01, ASI08]
+  kb:
+    control_activities: [C006.1]
+    control_ids: [RAX-C-0025]
+    origin: hand-written
   shift: stop
   component: control-flow
   confidence: medium

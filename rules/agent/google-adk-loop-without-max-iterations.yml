@@ -9,6 +9,11 @@ message: |-
   aligned with the task, and make escalation/exit conditions explicit
   (Shift 1, Scope).
 metadata:
+  owasp_agentic: [ASI08, ASI02]
+  kb:
+    control_activities: [D003.2]
+    control_ids: [RAX-C-0031]
+    origin: hand-written
   shift: scope
   component: agent
   confidence: high

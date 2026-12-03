@@ -6,6 +6,11 @@ message: |-
   traffic — including injected tool calls and their results — is interceptable and tamperable.
   Architectural fix: use https or a local stdio transport for MCP servers (Shift 2).
 metadata:
+  owasp_agentic: [ASI07]
+  kb:
+    control_activities: [B008.2]
+    control_ids: [RAX-C-0017]
+    origin: hand-written
   shift: sign
   component: config
   confidence: medium

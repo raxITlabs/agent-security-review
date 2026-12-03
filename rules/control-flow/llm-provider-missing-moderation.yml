@@ -8,6 +8,11 @@ message: |-
   Architectural fix: wrap LLM calls with a moderation classifier (Llama Guard,
   OpenAI Moderation, Bedrock Guardrails) (Shift 3).
 metadata:
+  owasp_agentic: [ASI01]
+  kb:
+    control_activities: [B005.1, C003.1]
+    control_ids: [RAX-C-0014, RAX-C-0022]
+    origin: hand-written
   shift: stop
   component: control-flow
   confidence: low

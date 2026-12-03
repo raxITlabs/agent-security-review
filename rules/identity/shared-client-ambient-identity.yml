@@ -8,6 +8,11 @@ message: |-
   only a real risk for multi-tenant agents that should scope credentials per task.
   Architectural fix (if multi-tenant): construct per task with a scoped capability warrant (Shift 2).
 metadata:
+  owasp_agentic: [ASI03]
+  kb:
+    control_activities: [A003.2]
+    control_ids: [RAX-C-0003]
+    origin: hand-written
   shift: sign
   component: identity
   confidence: low

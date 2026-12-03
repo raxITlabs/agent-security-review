@@ -5,6 +5,11 @@ message: |-
   FastAPI / Flask MCP gateway endpoint registered without policy engine import (Cedar / OPA / AWS Verified Permissions).
   Architectural fix: every gateway must consult a deny-by-default policy engine (Shift 3).
 metadata:
+  owasp_agentic: [ASI02, ASI03]
+  kb:
+    control_activities: [D003.1]
+    control_ids: [RAX-C-0031]
+    origin: hand-written
   shift: stop
   component: gateway
   framework: aws-cedar-agentcore
