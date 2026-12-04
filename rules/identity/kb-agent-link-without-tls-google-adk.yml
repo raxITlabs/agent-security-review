@@ -1,0 +1,36 @@
+id: sign.kb.agent-link-without-tls-google-adk
+language: python
+severity: info
+message: 'The scanner matched a call disabling TLS certificate verification via configure_ssl_verify, configure_ssl_verify_all, or the ssl_verify option set to False. On the agent''s next handoff or remote tool call, a network attacker can spoof or intercept the peer agent endpoint, steal credentials or prompt context, and inject forged responses into the following model turn.
+
+  Architectural fix: In google-adk 2.15.1, keep TLS verification enabled by passing True to configure_ssl_verify and configure_ssl_verify_all and setting the ssl_verify option to True for all agent connections, and use MtlsClientCerts when mutual TLS authentication is required.'
+metadata:
+  shift: sign
+  component: identity
+  confidence: low
+  framework: google-adk
+  references: ['https://github.com/raxITlabs/agent-security-review/blob/main/rules/config/mcp-server-insecure-transport-config.yml']
+  owasp_agentic: [ASI07]
+  kb:
+    detection_key: agent_link_without_tls
+    polarity: absent
+    control_ids: [RAX-C-0017, RAX-C-0019]
+    control_activities: [B008.2, B010.1]
+    pattern_ids: [PAT-08ca652f7679, PAT-116f032f15a2, PAT-12ba6ff8f93b, PAT-19b5fde52a86, PAT-23a6536cdfe0, PAT-2832df840d5e, PAT-2d8d1e075217, PAT-38b3e784f6ae, PAT-49608dbac285, PAT-59347abc0007, PAT-5feee8a344ff, PAT-78ef8ca345a8, PAT-8a417a3fa123, PAT-8ae735cd25ee, PAT-90b99bb16936, PAT-9985e0de0a22, PAT-9a11c8ba947c, PAT-9c04b45ffe02, PAT-9c47700a55fc, PAT-a4bbd0e553b4, PAT-b697f54f5195, PAT-c6ebaf8976f4, PAT-d2c198567580, PAT-dbc5be79e94b, PAT-de37ac9b1158, PAT-df6a100039d4, PAT-eb0aab813719, PAT-eeba3650b0fd, PAT-f7910d8307b1, PAT-f9a892b3ab9f]
+    origin: kb-generated
+    generator_version: kb-rules-v6
+rule:
+  any:
+  - all:
+    - any:
+      - {pattern: configure_ssl_verify($$$ARGS)}
+      - {pattern: configure_ssl_verify_all($$$ARGS)}
+    - has:
+        kind: argument_list
+        has: {pattern: 'False'}
+  - all:
+    - {kind: call}
+    - has:
+        kind: argument_list
+        has:
+          pattern: {context: configure_ssl_verify(ssl_verify=False), selector: keyword_argument}
