@@ -1,0 +1,473 @@
+# This file must stay at EXACTLY .github/workflows/kb-rules-sync.yml on main. The GCP Workload Identity provider (gcp-infra/terraform/envs/dev/gold_rules_export.tf) pins that file path,
+# the repo's numeric id, refs/heads/main, schedule/workflow_dispatch and GitHub-hosted runners: rename the file or run
+# it any other way and it gets no GCP credential.
+#
+# What it does: pulls the newest gold rules bundle from GCS (read-only, keyless), verifies every file against the
+# bundle manifest, runs this repo's own checks from main, and force-pushes one fixed branch with a DRAFT pull request
+# for human review.
+#
+# Bundle layout (repo convention; everything else in a bundle is rejected):
+#   rules/<component>/kb-<slug>.yml                              component, slug: ^[a-z0-9][a-z0-9-]{0,80}$
+#   fixtures/precision/kb_<slug with - as _>_vulnerable.<py|ts>  and the matching ..._safe.<py|ts>
+#   provenance.json (never copied into the repo), manifest.json = [{path, sha256, size}]
+#   LATEST = "bundles/<YYYYMMDDTHHMMSSZ>/"
+#
+# Generated rules share directories with hand-written ones, so staging is add-only, one rule at a time (rule file plus
+# its two fixtures):
+#   - only rules whose file is kb-<slug>.yml, whose first line is the id, and whose metadata.kb.origin is
+#     kb-generated (checked textually here, and semantically with yq in the validate job); any other rule fails the run;
+#   - ids listed in .kb-rules-denylist (repo root, one rule id or kb-<slug> per line, # comments) are skipped;
+#   - an existing file is never overwritten: if every file of the rule already exists with identical bytes it is
+#     skipped silently; if any of them exists with different bytes, or the id or file name is already taken by another
+#     rule, nothing of that rule is written and it is listed in the PR body as "changed upstream, not applied".
+#
+# Privilege split (each job gets only what it needs):
+#   fetch     id-token: write only      no checkout, no GitHub write; talks to GCS, never executes bundle content
+#   validate  contents: read only       runs ast-grep / yq / repo scripts over the bundle; holds no write token
+#   publish   contents + PRs write      no OIDC; copies verified new files, refreshes rule counts, pushes, opens PR
+# The job that parses model-generated content cannot write to GitHub, and the job that can write only does
+# path/size/hash checks and line-level text checks on it.
+#
+# Rules followed throughout: action refs pinned to full commit SHAs; persist-credentials: false; no ${{ }} expression
+# inside any run: script (values reach scripts through env: only); nothing from the bundle is ever executed or sourced.
+#
+# Repo settings this relies on:
+#   - The Protect-Main ruleset requires a pull request for every change to main, so neither this workflow's
+#     GITHUB_TOKEN nor any other token can push to main directly.
+#   - Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests" is OFF on purpose.
+#     The publish job pushes the branch and prints a compare link in the run summary; a person opens the pull
+#     request, which also makes ci.yml run on it.
+#
+# PRs opened with GITHUB_TOKEN do not trigger ci.yml (GitHub suppresses recursive runs). The validate job below runs
+# the same checks except run-fixtures.sh (clones external repos); push an empty commit or close/reopen the PR to get
+# the full CI before merging.
+
+name: KB rules sync
+
+on:
+  schedule:
+    - cron: "0 10 * * *" # after kb-gold-rules-daily (08:15 UTC, 1h job timeout)
+  workflow_dispatch: {}
+
+permissions: {}
+
+concurrency:
+  group: kb-rules-sync
+  cancel-in-progress: false
+
+env:
+  # Not secrets: Terraform output kb_rules_export (gcp-infra/terraform/envs/dev).
+  WIF_PROVIDER: projects/661151153012/locations/global/workloadIdentityPools/kb-github-rules/providers/agent-security-review
+  WIF_SERVICE_ACCOUNT: kb-rules-gh-reader@raxit-ai.iam.gserviceaccount.com
+  BUNDLE_BUCKET: raxit-ai-kb-gold-rules-bundles-dev
+  PR_BRANCH: kb-rules/auto-sync
+  MAX_BUNDLE_AGE_HOURS: "48"
+
+jobs:
+  fetch:
+    if: github.repository == 'raxITlabs/agent-security-review' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+    outputs:
+      has_bundle: ${{ steps.pull.outputs.has_bundle }}
+      bundle_id: ${{ steps.pull.outputs.bundle_id }}
+    steps:
+      - id: gcp
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.WIF_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_lifetime: 600s
+          create_credentials_file: false
+          export_environment_variables: false
+
+      - id: pull
+        name: Download and verify the newest bundle
+        env:
+          GCS_TOKEN: ${{ steps.gcp.outputs.access_token }}
+          OUT: ${{ runner.temp }}/bundle
+        run: |
+          python3 -I - <<'PY'
+          import datetime, hashlib, json, os, re, sys, urllib.error, urllib.parse, urllib.request
+
+          BUCKET, TOKEN, OUT = os.environ["BUNDLE_BUCKET"], os.environ["GCS_TOKEN"], os.environ["OUT"]
+          MAX_AGE = datetime.timedelta(hours=int(os.environ["MAX_BUNDLE_AGE_HOURS"]))
+          MAX_FILE, MAX_TOTAL, MAX_FILES, MAX_MANIFEST = 256 * 1024, 8 * 1024 * 1024, 600, 1024 * 1024
+          SLUG = r"[a-z0-9][a-z0-9-]{0,80}"
+          RULE = re.compile(rf"rules/(?P<component>{SLUG})/kb-(?P<slug>{SLUG})\.yml")
+          FIXTURE = re.compile(r"fixtures/precision/kb_(?P<u>[a-z0-9][a-z0-9_]{0,80})_(?P<kind>vulnerable|safe)\.(?P<ext>py|ts)")
+          POINTER = re.compile(r"bundles/(?P<ts>[0-9]{8}T[0-9]{6}Z)/")
+
+          def out(**kv):
+              with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
+                  for k, v in kv.items():
+                      fh.write(f"{k}={v}\n")
+
+          def fail(msg):
+              print(f"::error::{msg}")
+              sys.exit(1)
+
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *a, **k):  # never carry the bearer token to another host
+                  return None
+
+          opener = urllib.request.build_opener(NoRedirect)
+
+          def get(name, cap):
+              url = f"https://storage.googleapis.com/storage/v1/b/{BUCKET}/o/{urllib.parse.quote(name, safe='')}?alt=media"
+              req = urllib.request.Request(url, headers={"Authorization": f"Bearer {TOKEN}"})
+              try:
+                  with opener.open(req, timeout=30) as r:
+                      data = r.read(cap + 1)
+              except urllib.error.HTTPError as e:
+                  if e.code == 404:
+                      return None
+                  fail(f"GCS {e.code} reading {name}")
+              if len(data) > cap:
+                  fail(f"{name} exceeds {cap} bytes")
+              return data
+
+          raw = get("LATEST", 64)
+          if raw is None:
+              print("No LATEST pointer: nothing to sync.")
+              out(has_bundle="false", bundle_id="none")
+              sys.exit(0)
+          m = POINTER.fullmatch(raw.decode("ascii", "strict").strip())
+          if not m:
+              fail("LATEST is not bundles/<YYYYMMDDTHHMMSSZ>/")
+          prefix, bundle_id = m.group(0), m.group("ts")
+          ts = datetime.datetime.strptime(bundle_id, "%Y%m%dT%H%M%SZ").replace(tzinfo=datetime.timezone.utc)
+          now = datetime.datetime.now(datetime.timezone.utc)
+          if ts > now + datetime.timedelta(minutes=10):
+              fail(f"bundle {bundle_id} is dated in the future")
+          if now - ts > MAX_AGE:
+              print(f"Newest bundle {bundle_id} is older than {MAX_AGE}: refusing to replay it.")
+              out(has_bundle="false", bundle_id=bundle_id)
+              sys.exit(0)
+
+          manifest = get(prefix + "manifest.json", MAX_MANIFEST)
+          if manifest is None:
+              fail(f"{prefix}manifest.json missing")
+          entries = json.loads(manifest)
+          if not isinstance(entries, list) or not 0 < len(entries) <= MAX_FILES:
+              fail("manifest must be a non-empty JSON array of {path, sha256, size}")
+
+          seen, rules, fixtures, total = set(), {}, {}, 0
+          for e in entries:
+              if not isinstance(e, dict) or set(e) != {"path", "sha256", "size"}:
+                  fail(f"bad manifest entry {e!r}")
+              path, digest, size = e["path"], e["sha256"], e["size"]
+              if not isinstance(path, str) or ".." in path or path in seen:
+                  fail(f"bad or duplicate path {path!r}")
+              if not (isinstance(digest, str) and re.fullmatch(r"[0-9a-f]{64}", digest)):
+                  fail(f"{path}: bad sha256")
+              if not (isinstance(size, int) and not isinstance(size, bool) and 0 < size <= MAX_FILE):
+                  fail(f"{path}: size must be 1..{MAX_FILE}")
+              seen.add(path)
+              total += size
+              if path == "provenance.json":
+                  continue
+              if r := RULE.fullmatch(path):
+                  if r["slug"] in rules:
+                      fail(f"slug {r['slug']} appears twice")
+                  rules[r["slug"]] = path
+              elif f := FIXTURE.fullmatch(path):
+                  # slugs never contain "_", so kb_<u> maps back to exactly one slug
+                  fixtures.setdefault(f["u"].replace("_", "-"), {})[f["kind"]] = f["ext"]
+              else:
+                  fail(f"path not allowed: {path}")
+          if total > MAX_TOTAL:
+              fail(f"bundle exceeds {MAX_TOTAL} bytes")
+          if not rules:
+              fail("bundle has no rules")
+          for slug in rules:
+              kinds = fixtures.get(slug, {})
+              if set(kinds) != {"vulnerable", "safe"} or len(set(kinds.values())) != 1:
+                  fail(f"rule kb-{slug} needs vulnerable+safe fixtures with one extension")
+          if set(fixtures) - set(rules):
+              fail(f"fixtures without a rule: {sorted(set(fixtures) - set(rules))}")
+
+          os.makedirs(OUT, mode=0o755)
+          for e in entries:
+              data = get(prefix + e["path"], MAX_FILE)
+              if data is None or len(data) != e["size"] or hashlib.sha256(data).hexdigest() != e["sha256"]:
+                  fail(f"{e['path']}: missing or does not match the manifest")
+              if b"\x00" in data:
+                  fail(f"{e['path']}: binary content")
+              data.decode("utf-8", "strict")
+              dest = os.path.join(OUT, e["path"])
+              os.makedirs(os.path.dirname(dest), mode=0o755, exist_ok=True)
+              fd = os.open(dest, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
+              with os.fdopen(fd, "wb") as fh:
+                  fh.write(data)
+          with open(os.path.join(OUT, "manifest.json"), "wb") as fh:
+              fh.write(manifest)
+          print(f"Verified bundle {bundle_id}: {len(rules)} rules, {len(entries)} files, {total} bytes.")
+          out(has_bundle="true", bundle_id=bundle_id)
+          PY
+
+      - if: steps.pull.outputs.has_bundle == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: kb-rules-bundle
+          path: ${{ runner.temp }}/bundle
+          retention-days: 3
+          if-no-files-found: error
+
+  validate:
+    needs: fetch
+    if: needs.fetch.outputs.has_bundle == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: kb-rules-bundle
+          path: ${{ runner.temp }}/bundle
+
+      - &stage
+        name: Stage new generated rules into the working tree (add-only)
+        env:
+          BUNDLE: ${{ runner.temp }}/bundle
+        run: |
+          python3 -I - <<'PY'
+          import glob, hashlib, json, os, re, sys
+          SLUG = r"[a-z0-9][a-z0-9-]{0,80}"
+          RULE = re.compile(rf"rules/(?P<component>{SLUG})/kb-(?P<slug>{SLUG})\.yml")
+          FIXTURE = re.compile(r"fixtures/precision/kb_(?P<u>[a-z0-9][a-z0-9_]{0,80})_(?P<kind>vulnerable|safe)\.(?P<ext>py|ts)")
+          # Repo convention (validate-rules.sh): a kb-*.yml rule's id is <shift>.kb.<name> or <shift>.pos.kb.<name>.
+          ID_LINE = re.compile(r"id: ((?:scope|sign|stop)\.(?:pos\.)?kb\.[a-z0-9][a-z0-9-]{0,120})")
+          ORIGIN = re.compile(r"^\s+origin: kb-generated\s*$", re.M)
+          src, root, tmp = os.environ["BUNDLE"], os.getcwd(), os.environ["RUNNER_TEMP"]
+
+          def die(msg):
+              print(f"::error::{msg}")
+              sys.exit(1)
+
+          def no_symlink(path):
+              parts = path.split("/")
+              for i in range(1, len(parts) + 1):
+                  if os.path.islink(os.path.join(root, *parts[:i])):
+                      die(f"{path}: symlink in repo path")
+
+          data, units = {}, {}
+          for e in json.load(open(os.path.join(src, "manifest.json"))):
+              p = e["path"]
+              if p == "provenance.json":
+                  continue
+              s = os.path.join(src, p)
+              if ".." in p or os.path.islink(s):
+                  die(f"{p}: not allowed")
+              b = open(s, "rb").read()
+              if hashlib.sha256(b).hexdigest() != e["sha256"]:
+                  die(f"{p}: changed since fetch")
+              if r := RULE.fullmatch(p):
+                  units.setdefault(r["slug"], {})["rule"] = p
+              elif f := FIXTURE.fullmatch(p):
+                  units.setdefault(f["u"].replace("_", "-"), {})[f["kind"]] = p
+              else:
+                  die(f"path not allowed: {p}")
+              data[p] = b
+
+          deny = set()
+          if os.path.isfile(".kb-rules-denylist") and not os.path.islink(".kb-rules-denylist"):
+              for line in open(".kb-rules-denylist", encoding="utf-8"):
+                  item = line.split("#", 1)[0].strip()
+                  if item:
+                      deny.add(item)
+
+          existing_ids = {}
+          for f in glob.glob("rules/**/*.yml", recursive=True):
+              m = re.search(r"^id:\s*(\S+)", open(f, encoding="utf-8", errors="ignore").read(), re.M)
+              if m:
+                  existing_ids.setdefault(m.group(1), f)
+
+          staged, conflicts, denied, unchanged = [], [], [], 0
+          for slug, u in sorted(units.items()):
+              if set(u) != {"rule", "vulnerable", "safe"}:
+                  die(f"kb-{slug}: incomplete rule unit")
+              text = data[u["rule"]].decode("utf-8")
+              first = ID_LINE.fullmatch(text.split("\n", 1)[0].rstrip())
+              if not first or not ORIGIN.search(text):
+                  die(f"{u['rule']}: not a kb-generated rule (first line must be the kb id; metadata.kb.origin must be kb-generated)")
+              rid = first.group(1)
+              if rid in deny or f"kb-{slug}" in deny:
+                  denied.append(rid)
+                  continue
+              paths = [u["rule"], u["vulnerable"], u["safe"]]
+              state = []
+              for p in paths:
+                  no_symlink(p)
+                  d = os.path.join(root, p)
+                  state.append(None if not os.path.lexists(d) else open(d, "rb").read() == data[p])
+              if all(s is True for s in state):
+                  unchanged += 1
+                  continue
+              taken = rid in existing_ids or [x for x in glob.glob(f"rules/*/kb-{slug}.yml") if x != u["rule"]]
+              if any(s is not None for s in state) or taken:
+                  conflicts.append(rid)
+                  continue
+              for p in paths:
+                  d = os.path.join(root, p)
+                  os.makedirs(os.path.dirname(d), exist_ok=True)
+                  fd = os.open(d, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
+                  with os.fdopen(fd, "wb") as fh:
+                      fh.write(data[p])
+              existing_ids[rid] = u["rule"]
+              staged.append("\t".join([rid, *paths]))
+
+          for name, rows in (("kb-staged.tsv", staged), ("kb-conflicts.txt", conflicts), ("kb-denied.txt", denied)):
+              with open(os.path.join(tmp, name), "w") as fh:
+                  fh.write("".join(r + "\n" for r in rows))
+          print(f"staged {len(staged)}, unchanged {unchanged}, changed upstream {len(conflicts)}, denylisted {len(denied)}")
+          PY
+
+      - name: Install pinned yq and ast-grep (sha256-checked)
+        env:
+          YQ_URL: https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_amd64
+          YQ_SHA256: 129534601871538efe0ba4c5e62a34fb1d5f469bcb975c4fddeb467d82974973
+          SG_URL: https://github.com/ast-grep/ast-grep/releases/download/0.51.3/app-x86_64-unknown-linux-gnu.zip
+          SG_SHA256: 22803eb0c5bf83164fb7fd76d4721d355ecf0c8466ef47342c1ec7d80897ca47
+        run: |
+          set -euo pipefail
+          bin="$RUNNER_TEMP/bin"; mkdir -p "$bin"
+          curl -fsSL --proto '=https' -o "$bin/yq" "$YQ_URL"
+          echo "$YQ_SHA256  $bin/yq" | sha256sum -c -
+          chmod +x "$bin/yq"
+          curl -fsSL --proto '=https' -o "$RUNNER_TEMP/sg.zip" "$SG_URL"
+          echo "$SG_SHA256  $RUNNER_TEMP/sg.zip" | sha256sum -c -
+          unzip -q -o "$RUNNER_TEMP/sg.zip" -d "$bin"
+          chmod +x "$bin/ast-grep"
+          echo "$bin" >> "$GITHUB_PATH"
+
+      - name: Repo checks (scripts from main, not from the bundle)
+        run: |
+          set -euo pipefail
+          bash scripts/validate-rules.sh
+          python3 scripts/count-rules.py
+          bash scripts/check-precision.sh
+
+      - name: Each staged rule is kb-generated, fires on its vulnerable fixture and not on its safe one; ids unique
+        run: |
+          set -euo pipefail
+          dupes="$(find rules -name '*.yml' -type f -exec yq -r '.id' {} + | sort | uniq -d)"
+          if [ -n "$dupes" ]; then echo "::error::duplicate rule ids: $dupes"; exit 1; fi
+          fail=0
+          while IFS=$'\t' read -r id rule vuln safe; do
+            [ -n "$id" ] || continue
+            if [ "$(yq -r '.id' "$rule")" != "$id" ] || [ "$(yq -r '.metadata.kb.origin' "$rule")" != "kb-generated" ]; then
+              echo "::error::$rule: id or metadata.kb.origin is not what staging saw"; fail=1; continue
+            fi
+            # ast-grep exits non-zero when an error-severity rule matches, so judge by the JSON, not the exit code.
+            ast-grep scan --rule "$rule" --json=compact "$vuln" > "$RUNNER_TEMP/v.json" 2>/dev/null || true
+            ast-grep scan --rule "$rule" --json=compact "$safe" > "$RUNNER_TEMP/s.json" 2>/dev/null || true
+            if ! jq -e 'type == "array"' "$RUNNER_TEMP/v.json" >/dev/null || ! jq -e 'type == "array"' "$RUNNER_TEMP/s.json" >/dev/null; then
+              echo "::error::$id: ast-grep could not evaluate the rule"; fail=1; continue
+            fi
+            hits_v="$(jq 'length' "$RUNNER_TEMP/v.json")"
+            hits_s="$(jq 'length' "$RUNNER_TEMP/s.json")"
+            if [ "$hits_v" -lt 1 ] || [ "$hits_s" -ne 0 ]; then
+              echo "::error::$id: vulnerable hits=$hits_v (want >=1), safe hits=$hits_s (want 0)"; fail=1
+            else
+              echo "ok $id"
+            fi
+          done < "$RUNNER_TEMP/kb-staged.tsv"
+          exit "$fail"
+
+  publish:
+    needs: [fetch, validate]
+    if: needs.fetch.outputs.has_bundle == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: kb-rules-bundle
+          path: ${{ runner.temp }}/bundle
+
+      - *stage
+
+      - name: Refresh rule counts (repo script, reads rule text only)
+        run: python3 scripts/count-rules.py
+
+      - name: Push the fixed branch and open or update a draft PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUNDLE_ID: ${{ needs.fetch.outputs.bundle_id }}
+        run: |
+          set -euo pipefail
+          [[ "$BUNDLE_ID" =~ ^[0-9]{8}T[0-9]{6}Z$ ]] || { echo "::error::bad bundle id"; exit 1; }
+
+          {
+            echo "### Changed upstream, not applied"
+            sed 's/^/- /' "$RUNNER_TEMP/kb-conflicts.txt"
+            echo "### Denylisted, skipped"
+            sed 's/^/- /' "$RUNNER_TEMP/kb-denied.txt"
+          } > "$RUNNER_TEMP/skipped.md"
+          cat "$RUNNER_TEMP/skipped.md" >> "$GITHUB_STEP_SUMMARY"
+
+          # Generated rule/fixture files may only be NEW (??); only the two count files may be modified (M).
+          rule_re='^rules/[a-z0-9][a-z0-9-]{0,80}/kb-[a-z0-9][a-z0-9-]{0,80}\.yml$'
+          fix_re='^fixtures/precision/kb_[a-z0-9][a-z0-9_]{0,80}_(vulnerable|safe)\.(py|ts)$'
+          status="$(git status --porcelain=v1 --untracked-files=all)"
+          if [ -z "$status" ]; then echo "No new rules against main."; exit 0; fi
+          added=""
+          while IFS= read -r line; do
+            st="${line:0:2}"; path="${line:3}"
+            if [ "$st" = "??" ] && { [[ "$path" =~ $rule_re ]] || [[ "$path" =~ $fix_re ]]; }; then
+              added+="$path"$'\n'
+            elif [ "$st" = " M" ] && { [ "$path" = "README.md" ] || [ "$path" = "docs/RULES.md" ]; }; then
+              :
+            else
+              echo "::error::unexpected change: $line"; exit 1
+            fi
+          done <<< "$status"
+          if [ -z "$added" ]; then echo "No new rules against main."; exit 0; fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          printf '%s' "$added" | git add --pathspec-from-file=-
+          git add -- README.md docs/RULES.md
+          git commit -q -m "kb: generated rules from gold bundle ${BUNDLE_ID}"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c "http.https://github.com/.extraheader=${auth}" push --force origin "HEAD:refs/heads/${PR_BRANCH}"
+
+          body="$RUNNER_TEMP/pr-body.md"
+          {
+            echo "Generated by the KB gold rules pipeline, bundle \`${BUNDLE_ID}\`."
+            echo
+            echo "Model-generated content. Review every rule and fixture before merging; nothing here was run."
+            echo "To stop a rule coming back, add its id to \`.kb-rules-denylist\` on main."
+            echo
+            echo "### New files"
+            echo '```'
+            printf '%s' "$added"
+            echo '```'
+            cat "$RUNNER_TEMP/skipped.md"
+          } > "$body"
+
+          pr="$(gh pr list --head "$PR_BRANCH" --base main --state open --json number --jq '.[].number')"
+          if [ -n "$pr" ]; then
+            gh pr edit "$pr" --body-file "$body" || echo "::warning::could not refresh the PR body"
+            echo "Open PR #$pr updated by the push."
+          elif ! gh pr create --draft --base main --head "$PR_BRANCH" \
+                 --title "kb: generated rules (${BUNDLE_ID})" --body-file "$body"; then
+            echo "::warning::Could not open a PR (is 'Allow GitHub Actions to create pull requests' off?)."
+            echo "Branch pushed: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/compare/main...${PR_BRANCH}" >> "$GITHUB_STEP_SUMMARY"
+          fi
