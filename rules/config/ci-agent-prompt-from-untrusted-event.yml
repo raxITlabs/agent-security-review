@@ -1,0 +1,32 @@
+id: scope.ci-agent-prompt-from-untrusted-event
+language: yaml
+severity: error
+message: |-
+  A CI workflow puts attacker-controlled GitHub event text (an issue, PR, comment or review
+  title/body) straight into an AI agent's prompt. Anyone who can open an issue can now give
+  instructions to an agent that runs with the workflow's tokens and secrets.
+  Architectural fix: never interpolate event text into the prompt. Pass the issue number, let a
+  quarantined step read the text as data, and give the triage agent no write or publish
+  permissions (Shift 1).
+metadata:
+  owasp_agentic: [ASI01, ASI04]
+  kb:
+    control_activities: [B006.1]
+    control_ids: [RAX-C-0031]
+    origin: hand-written
+  shift: scope
+  component: config
+  confidence: high
+  framework: github-actions
+  references:
+    - https://docs.github.com/en/actions/security-for-github-actions/security-guides/security-hardening-for-github-actions#understanding-the-risk-of-script-injections
+    - https://snyk.io/blog/cline-supply-chain-attack-prompt-injection-github-actions
+rule:
+  kind: block_mapping_pair
+  all:
+    - has:
+        field: key
+        regex: "^(prompt|direct_prompt|custom_instructions|instructions|override_prompt)$"
+    - has:
+        field: value
+        regex: "\\$\\{\\{\\s*github\\.event\\.(issue|pull_request|comment|review|review_comment|discussion|discussion_comment)\\.(title|body)"
