@@ -1,6 +1,6 @@
 id: sign.kb.tool-server-without-auth-mcp
 language: python
-severity: info
+severity: error
 message: |-
   MCP server is served over an HTTP transport (SSE or streamable HTTP) and the
   FastMCP server in this file is constructed with no auth setting. Any process or
@@ -22,6 +22,7 @@ metadata:
   framework: mcp-security-best-practices
   references:
     - https://modelcontextprotocol.io/specification/draft/basic/security_best_practices
+    - https://github.com/advisories/GHSA-9h52-p55h-vw2f
 rule:
   all:
     - pattern: $SERVER.run($$$)
