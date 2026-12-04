@@ -50,8 +50,17 @@ if [ ! -f "${ROOT}/sgconfig.yml" ]; then
   exit 1
 fi
 
+# Agent config lives in hidden dirs (.claude/settings.json, .cursor/, .vscode/,
+# .github/workflows/), which ast-grep skips by default. Scan hidden paths so the
+# config and CI rules can see them, but keep tool caches and VCS internals out.
+for pat in '**/.git/**' '**/.venv/**' '**/.tox/**' '**/.mypy_cache/**' \
+           '**/.pytest_cache/**' '**/.ruff_cache/**' '**/.next/**' '**/.turbo/**' \
+           '**/.cache/**' '**/.pnpm-store/**' '**/.yarn/**'; do
+  GLOBS+=(--globs "!$pat")
+done
+
 # --include-metadata so the report can group by component / architectural shift.
-ast-grep scan --config "${ROOT}/sgconfig.yml" --json --include-metadata ${GLOBS[@]+"${GLOBS[@]}"} "$TARGET"
+ast-grep scan --config "${ROOT}/sgconfig.yml" --json --include-metadata --no-ignore hidden ${GLOBS[@]+"${GLOBS[@]}"} "$TARGET"
 
 # NOTE: ast-grep has no markdown parser, so prompt-injection planted in the agent
 # instruction surface (.cursorrules / *.mdc / SKILL.md / AGENTS.md / CLAUDE.md) is

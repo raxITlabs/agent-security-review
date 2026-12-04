@@ -37,8 +37,8 @@
 
 ```bash
 brew install ast-grep                              # one-time
-ast-grep scan --config sgconfig.yml /path/to/code  # scan a directory
-ast-grep scan --config sgconfig.yml --json .       # JSON output
+ast-grep scan --config sgconfig.yml --no-ignore hidden /path/to/code  # scan a directory, including .github/ and .claude/
+ast-grep scan --config sgconfig.yml --no-ignore hidden --json .       # JSON output
 ```
 
 Run against the bundled test corpus: `./scripts/run-fixtures.sh`
