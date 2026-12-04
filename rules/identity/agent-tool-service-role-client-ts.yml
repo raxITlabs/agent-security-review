@@ -1,0 +1,42 @@
+id: sign.agent-tool-service-role-client-ts
+language: typescript
+severity: error
+message: |-
+  A Supabase client built with the service-role key lives in a file that defines agent tools.
+  The service-role key bypasses Row Level Security, so every tool call runs as the database
+  superuser and the database can no longer tell who asked. One prompt injection reaches every row.
+  Architectural fix: give the agent a client scoped to the end user (anon key plus the user's
+  JWT, or a narrow Postgres role) and keep the service-role key out of the agent process (Shift 2).
+metadata:
+  owasp_agentic: [ASI03, ASI02]
+  kb:
+    control_activities: [A003.3]
+    control_ids: [RAX-C-0003]
+    origin: hand-written
+  shift: sign
+  component: identity
+  confidence: high
+  framework: supabase-rls
+  references:
+    - https://supabase.com/docs/guides/api/api-keys
+    - https://simonwillison.net/2025/Jul/6/supabase-mcp-lethal-trifecta/
+    - https://generalanalysis.com/blog/supabase-mcp-blog
+rule:
+  any:
+    - pattern: createClient($URL, $KEY)
+    - pattern: createClient($URL, $KEY, $$$OPTS)
+  inside:
+    kind: program
+    stopBy: end
+    has:
+      stopBy: end
+      any:
+        - pattern: tool($$$)
+        - pattern: createTool($$$)
+        - pattern: $SERVER.tool($$$)
+        - pattern: $SERVER.registerTool($$$)
+        - kind: import_statement
+          regex: "from\\s+['\"](ai|@modelcontextprotocol/sdk[^'\"]*|@mastra/core[^'\"]*|@openai/agents[^'\"]*|@langchain/[^'\"]*|@anthropic-ai/claude-agent-sdk)['\"]"
+constraints:
+  KEY:
+    regex: "(?i)service_?role"
