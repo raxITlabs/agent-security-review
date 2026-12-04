@@ -359,7 +359,7 @@ jobs:
       - name: Each staged rule is kb-generated, fires on its vulnerable fixture and not on its safe one; ids unique
         run: |
           set -euo pipefail
-          dupes="$(find rules -name '*.yml' -type f -exec yq -r '.id' {} + | sort | uniq -d)"
+          dupes="$(find rules -name '*.yml' -type f -exec yq -r -N '.id' {} + | sort | uniq -d)"
           if [ -n "$dupes" ]; then echo "::error::duplicate rule ids: $dupes"; exit 1; fi
           fail=0
           while IFS=$'\t' read -r id rule vuln safe; do
