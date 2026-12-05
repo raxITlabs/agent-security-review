@@ -1,0 +1,38 @@
+id: scope.pos.kb.agent-loop-unbounded-smolagents
+language: python
+severity: info
+message: 'The call to run on ToolCallingAgent or CodeAgent passes an explicit max_steps limit. This safeguard bounds the agent execution loop so that repeated model turns and tool calls stop once the configured step count is reached, preventing runaway iteration and unbounded token or compute consumption.
+
+  Architectural fix: Retain an explicit positive max_steps value on ToolCallingAgent.run and CodeAgent.run in smolagents 1.26.0 so every agent loop remains bounded.'
+metadata:
+  shift: scope
+  component: agent
+  confidence: low
+  framework: smolagents
+  references: ['https://github.com/raxITlabs/agent-security-review/blob/main/rules/agent/agent-without-bounded-loop.yml']
+  owasp_agentic: [ASI08]
+  kb:
+    detection_key: agent_loop_unbounded
+    polarity: present
+    control_ids: [RAX-C-0052]
+    control_activities: [RAX-C-0052.1]
+    pattern_ids: [PAT-0e91e90ab905, PAT-8b6d42e16394]
+    origin: kb-generated
+    generator_version: kb-rules-v11
+rule:
+  all:
+  - all:
+    - {pattern: $AGENT.run($$$ARGS)}
+    - has:
+        kind: keyword_argument
+        regex: ^max_steps\s*=
+        not: {regex: ^max_steps\s*=\s*None$}
+        stopBy: end
+  - inside:
+      kind: module
+      stopBy: end
+      has:
+        stopBy: end
+        any:
+        - {kind: import_from_statement, regex: ^from\s+(smolagents)(\.|\s)}
+        - {kind: import_statement, regex: '^import\s+(smolagents)(\.|\s|,|$)'}

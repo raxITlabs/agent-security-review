@@ -1,0 +1,36 @@
+id: scope.pos.kb.agent-loop-unbounded-dspy
+language: python
+severity: info
+message: 'The ReAct agent is configured with an explicit max_iters parameter, capping the number of tool-calling turns before a final submit attempt. This safeguard takes effect on every tool-calling iteration of the agent loop, preventing unbounded model turns and excessive resource consumption.
+
+  Architectural fix: Retain the explicit max_iters setting on ReAct in dspy 3.5.0 and verify that the chosen turn limit matches the expected workload budget so the agent cannot loop indefinitely.'
+metadata:
+  shift: scope
+  component: agent
+  confidence: low
+  framework: dspy
+  references: ['https://github.com/raxITlabs/agent-security-review/blob/main/rules/agent/agent-without-bounded-loop.yml']
+  owasp_agentic: [ASI08]
+  kb:
+    detection_key: agent_loop_unbounded
+    polarity: present
+    control_ids: [RAX-C-0052]
+    control_activities: [RAX-C-0052.1]
+    pattern_ids: [PAT-0e91e90ab905, PAT-8b6d42e16394]
+    origin: kb-generated
+    generator_version: kb-rules-v11
+rule:
+  all:
+  - all:
+    - any:
+      - {pattern: ReAct($$$ARGS)}
+      - {pattern: $OBJ.ReAct($$$ARGS)}
+    - has: {kind: keyword_argument, regex: ^max_iters\s*=, stopBy: end}
+  - inside:
+      kind: module
+      stopBy: end
+      has:
+        stopBy: end
+        any:
+        - {kind: import_from_statement, regex: ^from\s+(dspy)(\.|\s)}
+        - {kind: import_statement, regex: '^import\s+(dspy)(\.|\s|,|$)'}
