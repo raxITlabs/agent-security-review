@@ -110,7 +110,8 @@ fi
 # Downstream systems join on these ids, so a typo is a silent broken link.
 kb_bad=$(RULES_DIR="$RULES_DIR" python3 - <<'PY'
 import re, glob, os
-pat = {"control_activities": r"[A-F]\d{3}\.\d+", "control_ids": r"RAX-C-\d{4}", "pattern_ids": r"PAT-[0-9a-f]{12}"}
+# Activity ids are AIUC-1 style (B006.3) or raxIT-authored (RAX-C-0052.1, control library v2).
+pat = {"control_activities": r"(?:[A-F]\d{3}|RAX-C-\d{4})\.\d+", "control_ids": r"RAX-C-\d{4}", "pattern_ids": r"PAT-[0-9a-f]{12}"}
 bad = []
 for p in sorted(glob.glob(os.path.join(os.environ["RULES_DIR"], "**", "*.yml"), recursive=True)):
     s = open(p, encoding="utf-8").read()
