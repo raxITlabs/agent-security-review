@@ -1,0 +1,40 @@
+id: scope.kb.agent-loop-unbounded-openai-agents
+language: python
+severity: info
+message: 'Passing max_turns as None to Runner.run, Runner.run_streamed, Runner.run_sync, or run_demo_loop disables the agent loop turn limit. On subsequent model turns, tool calls, or handoffs, a looping agent or adversarial input can execute indefinitely, exhausting model API credits and compute resources.
+
+  Architectural fix: In openai-agents 0.26.2, omit max_turns to keep the default DEFAULT_MAX_TURNS limit or pass a positive integer to max_turns on Runner.run, Runner.run_streamed, Runner.run_sync, and run_demo_loop.'
+metadata:
+  shift: scope
+  component: agent
+  confidence: low
+  framework: openai-agents
+  references: ['https://github.com/raxITlabs/agent-security-review/blob/main/rules/agent/agent-without-bounded-loop.yml']
+  owasp_agentic: [ASI08]
+  kb:
+    detection_key: agent_loop_unbounded
+    polarity: absent
+    control_ids: [RAX-C-0052]
+    control_activities: [RAX-C-0052.1]
+    pattern_ids: [PAT-0e91e90ab905, PAT-8b6d42e16394]
+    origin: kb-generated
+    generator_version: kb-rules-v11
+rule:
+  all:
+  - all:
+    - any:
+      - {pattern: $RUNNER.run($$$ARGS)}
+      - {pattern: $RUNNER.run_streamed($$$ARGS)}
+      - {pattern: $RUNNER.run_sync($$$ARGS)}
+      - {pattern: run_demo_loop($$$ARGS)}
+    - has:
+        kind: argument_list
+        has: {kind: keyword_argument, regex: ^max_turns\s*=\s*None$}
+  - inside:
+      kind: module
+      stopBy: end
+      has:
+        stopBy: end
+        any:
+        - {kind: import_from_statement, regex: ^from\s+(agents)(\.|\s)}
+        - {kind: import_statement, regex: '^import\s+(agents)(\.|\s|,|$)'}
