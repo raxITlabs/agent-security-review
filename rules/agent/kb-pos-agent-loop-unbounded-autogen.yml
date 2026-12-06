@@ -1,0 +1,45 @@
+id: scope.pos.kb.agent-loop-unbounded-autogen
+language: python
+severity: info
+message: 'The scanner matched a RoundRobinGroupChat, BaseGroupChat, SelectorGroupChat, or Swarm team configured with a non-None max_turns parameter. This safeguard bounds the total number of turns before the group chat stops, preventing unbounded model turns, handoffs, or tool-calling loops from exhausting compute or API budgets during execution.
+
+  Architectural fix: Retain an explicit non-None max_turns limit on RoundRobinGroupChat, BaseGroupChat, SelectorGroupChat, and Swarm instances in autogen-agentchat 0.7.5 so every team run terminates within a bounded number of turns.'
+metadata:
+  shift: scope
+  component: agent
+  confidence: low
+  framework: autogen
+  references: ['https://github.com/raxITlabs/agent-security-review/blob/main/rules/agent/agent-without-bounded-loop.yml']
+  owasp_agentic: [ASI08]
+  kb:
+    detection_key: agent_loop_unbounded
+    polarity: present
+    control_ids: [RAX-C-0052]
+    control_activities: [RAX-C-0052.1]
+    pattern_ids: []
+    origin: kb-generated
+    generator_version: kb-rules-v14
+rule:
+  all:
+  - all:
+    - any:
+      - {pattern: RoundRobinGroupChat($$$ARGS)}
+      - {pattern: BaseGroupChat($$$ARGS)}
+      - {pattern: SelectorGroupChat($$$ARGS)}
+      - {pattern: Swarm($$$ARGS)}
+    - has:
+        field: arguments
+        has:
+          kind: keyword_argument
+          all:
+          - has: {field: name, regex: ^max_turns$}
+          - not:
+              has: {field: value, regex: ^None$}
+  - inside:
+      kind: module
+      stopBy: end
+      has:
+        stopBy: end
+        any:
+        - {kind: import_from_statement, regex: ^from\s+(autogen_agentchat)(\.|\s)}
+        - {kind: import_statement, regex: '^import\s+(autogen_agentchat)(\.|\s|,|$)'}

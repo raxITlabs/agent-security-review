@@ -1,0 +1,36 @@
+id: scope.pos.kb.agent-loop-unbounded-pydantic-ai
+language: python
+severity: info
+message: 'XaiModelSettings sets xai_max_turns to cap the number of server-side agentic tool turns xAI may execute before returning a final response. This safeguard takes effect during server-side native tool loops to prevent unbounded iterations.
+
+  Architectural fix: Retain the xai_max_turns limit on XaiModelSettings to keep server-side tool loops bounded.'
+metadata:
+  shift: scope
+  component: agent
+  confidence: low
+  framework: pydantic-ai
+  references: ['https://github.com/raxITlabs/agent-security-review/blob/main/rules/agent/agent-without-bounded-loop.yml']
+  owasp_agentic: [ASI08]
+  kb:
+    detection_key: agent_loop_unbounded
+    polarity: present
+    control_ids: [RAX-C-0052]
+    control_activities: [RAX-C-0052.1]
+    pattern_ids: [PAT-8b6d42e16394]
+    origin: kb-generated
+    generator_version: kb-rules-v14
+rule:
+  all:
+  - all:
+    - {pattern: XaiModelSettings($$$ARGS)}
+    - has: {kind: keyword_argument, regex: ^xai_max_turns\s*=, stopBy: end}
+    - not:
+        has: {kind: keyword_argument, regex: ^xai_max_turns\s*=\s*None$, stopBy: end}
+  - inside:
+      kind: module
+      stopBy: end
+      has:
+        stopBy: end
+        any:
+        - {kind: import_from_statement, regex: ^from\s+(pydantic_ai)(\.|\s)}
+        - {kind: import_statement, regex: '^import\s+(pydantic_ai)(\.|\s|,|$)'}

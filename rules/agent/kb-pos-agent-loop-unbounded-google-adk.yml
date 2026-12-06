@@ -1,0 +1,39 @@
+id: scope.pos.kb.agent-loop-unbounded-google-adk
+language: python
+severity: info
+message: 'LoopAgent is configured with an explicit max_iterations value, which bounds the number of loop iterations executed across sub_agents. This safeguard takes effect during agent loop execution and stops the workflow once the configured iteration count is reached, preventing indefinite repeated model turns or tool calls if no sub-agent escalates.
+
+  Architectural fix: Retain an explicit positive max_iterations setting on LoopAgent in google-adk 2.15.1 so the agent loop remains bounded rather than falling back to the None default that runs indefinitely until escalation.'
+metadata:
+  shift: scope
+  component: agent
+  confidence: low
+  framework: google-adk
+  references: ['https://github.com/raxITlabs/agent-security-review/blob/main/rules/agent/agent-without-bounded-loop.yml']
+  owasp_agentic: [ASI08]
+  kb:
+    detection_key: agent_loop_unbounded
+    polarity: present
+    control_ids: [RAX-C-0052]
+    control_activities: [RAX-C-0052.1]
+    pattern_ids: [PAT-0e91e90ab905, PAT-8b6d42e16394]
+    origin: kb-generated
+    generator_version: kb-rules-v14
+rule:
+  all:
+  - all:
+    - {pattern: LoopAgent($$$ARGS)}
+    - has:
+        kind: keyword_argument
+        stopBy: end
+        all:
+        - {regex: ^max_iterations\s*=}
+        - not: {regex: ^max_iterations\s*=\s*None$}
+  - inside:
+      kind: module
+      stopBy: end
+      has:
+        stopBy: end
+        any:
+        - {kind: import_from_statement, regex: ^from\s+(google\.adk)(\.|\s)}
+        - {kind: import_statement, regex: '^import\s+(google\.adk)(\.|\s|,|$)'}
