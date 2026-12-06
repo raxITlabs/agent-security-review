@@ -1,0 +1,38 @@
+id: sign.kb.agent-link-without-tls-pydantic-ai
+language: python
+severity: info
+message: 'MCPToolset is called with verify set to False, disabling TLS certificate verification. On the agent''s next tool call or model turn, a network attacker can intercept or spoof the remote server, exposing tool arguments or injecting forged responses.
+
+  Architectural fix: In pydantic_ai.mcp.MCPToolset, do not set verify to False; omit verify or set it to True or a CA bundle path string.'
+metadata:
+  shift: sign
+  component: identity
+  confidence: low
+  framework: pydantic-ai
+  references: ['https://github.com/raxITlabs/agent-security-review/blob/main/rules/config/mcp-server-insecure-transport-config.yml']
+  owasp_agentic: [ASI07]
+  kb:
+    detection_key: agent_link_without_tls
+    polarity: absent
+    control_ids: [RAX-C-0017, RAX-C-0019]
+    control_activities: [B008.2, B010.1]
+    pattern_ids: []
+    origin: kb-generated
+    generator_version: kb-rules-v14
+rule:
+  all:
+  - all:
+    - any:
+      - {pattern: MCPToolset($$$ARGS)}
+      - {pattern: $MOD.MCPToolset($$$ARGS)}
+    - has:
+        kind: argument_list
+        has: {kind: keyword_argument, regex: ^verify\s*=\s*False$}
+  - inside:
+      kind: module
+      stopBy: end
+      has:
+        stopBy: end
+        any:
+        - {kind: import_from_statement, regex: ^from\s+(pydantic_ai)(\.|\s)}
+        - {kind: import_statement, regex: '^import\s+(pydantic_ai)(\.|\s|,|$)'}
