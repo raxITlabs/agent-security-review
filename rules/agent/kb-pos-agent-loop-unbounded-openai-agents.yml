@@ -1,0 +1,43 @@
+id: scope.pos.kb.agent-loop-unbounded-openai-agents
+language: python
+severity: info
+message: 'The call sets an explicit non-null max_turns limit on Runner.run, Runner.run_streamed, Runner.run_sync, run_demo_loop, or SandboxAgent.as_tool. This safeguard bounds the number of AI invocations and tool calls before execution stops, preventing runaway agent loops across model turns and handoffs.
+
+  Architectural fix: Retain an explicit positive max_turns value on Runner.run, Runner.run_streamed, Runner.run_sync, run_demo_loop, and SandboxAgent.as_tool, and avoid passing None which disables the turn limit.'
+metadata:
+  shift: scope
+  component: agent
+  confidence: low
+  framework: openai-agents
+  references: ['https://github.com/raxITlabs/agent-security-review/blob/main/rules/agent/agent-without-bounded-loop.yml']
+  owasp_agentic: [ASI08]
+  kb:
+    detection_key: agent_loop_unbounded
+    polarity: present
+    control_ids: [RAX-C-0052]
+    control_activities: [RAX-C-0052.1]
+    pattern_ids: [PAT-0e91e90ab905, PAT-8b6d42e16394]
+    origin: kb-generated
+    generator_version: kb-rules-v14
+rule:
+  all:
+  - all:
+    - any:
+      - {pattern: Runner.run($$$ARGS)}
+      - {pattern: Runner.run_streamed($$$ARGS)}
+      - {pattern: Runner.run_sync($$$ARGS)}
+      - {pattern: run_demo_loop($$$ARGS)}
+      - {pattern: $AGENT.as_tool($$$ARGS)}
+    - has:
+        kind: keyword_argument
+        regex: ^max_turns\s*=
+        not: {regex: ^max_turns\s*=\s*None$}
+        stopBy: end
+  - inside:
+      kind: module
+      stopBy: end
+      has:
+        stopBy: end
+        any:
+        - {kind: import_from_statement, regex: ^from\s+(agents)(\.|\s)}
+        - {kind: import_statement, regex: '^import\s+(agents)(\.|\s|,|$)'}

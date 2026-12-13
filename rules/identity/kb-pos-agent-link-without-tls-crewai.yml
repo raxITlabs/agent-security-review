@@ -1,0 +1,45 @@
+id: sign.pos.kb.agent-link-without-tls-crewai
+language: python
+severity: info
+message: 'The scanner matched a CrewAI client authentication call to BearerTokenAuth, APIKeyAuth, HTTPBasicAuth, or OAuth2ClientCredentials with a non-None tls parameter. This positive safeguard enforces TLS or mTLS transport protection on outbound agent-to-agent connections before subsequent agent handoffs or tool calls.
+
+  Architectural fix: Retain a non-None tls configuration on BearerTokenAuth, APIKeyAuth, HTTPBasicAuth, and OAuth2ClientCredentials in crewai 1.15.48 so agent-to-agent connections remain protected by authenticated TLS.'
+metadata:
+  shift: sign
+  component: identity
+  confidence: low
+  framework: crewai
+  references: ['https://github.com/raxITlabs/agent-security-review/blob/main/rules/config/mcp-server-insecure-transport-config.yml']
+  owasp_agentic: [ASI07]
+  kb:
+    detection_key: agent_link_without_tls
+    polarity: present
+    control_ids: [RAX-C-0017, RAX-C-0019]
+    control_activities: [B008.2, B010.1]
+    pattern_ids: []
+    origin: kb-generated
+    generator_version: kb-rules-v14
+rule:
+  all:
+  - all:
+    - any:
+      - {pattern: BearerTokenAuth($$$ARGS)}
+      - {pattern: APIKeyAuth($$$ARGS)}
+      - {pattern: HTTPBasicAuth($$$ARGS)}
+      - {pattern: OAuth2ClientCredentials($$$ARGS)}
+    - has:
+        field: arguments
+        has:
+          kind: keyword_argument
+          all:
+          - has: {field: name, regex: ^tls$}
+          - not:
+              has: {field: value, regex: ^(None|False)$}
+  - inside:
+      kind: module
+      stopBy: end
+      has:
+        stopBy: end
+        any:
+        - {kind: import_from_statement, regex: ^from\s+(crewai)(\.|\s)}
+        - {kind: import_statement, regex: '^import\s+(crewai)(\.|\s|,|$)'}

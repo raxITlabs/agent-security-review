@@ -1,0 +1,35 @@
+id: scope.pos.kb.agent-loop-unbounded-langgraph-ts
+language: typescript
+severity: info
+message: 'Setting recursionLimit on a StateGraph invocation in @langchain/langgraph enforces an upper bound on graph execution steps, stopping runaway tool calls, handoffs, or model turns.
+
+  Architectural fix: Retain a positive recursionLimit on every StateGraph invocation in @langchain/langgraph to cap agent execution steps.'
+metadata:
+  shift: scope
+  component: agent
+  confidence: low
+  framework: langgraph
+  references: ['https://github.com/raxITlabs/agent-security-review/blob/main/rules/agent/agent-without-bounded-loop.yml']
+  owasp_agentic: [ASI08]
+  kb:
+    detection_key: agent_loop_unbounded
+    polarity: present
+    control_ids: [RAX-C-0052]
+    control_activities: [RAX-C-0052.1]
+    pattern_ids: [PAT-0e91e90ab905, PAT-8b6d42e16394]
+    origin: kb-generated
+    generator_version: kb-rules-v14
+rule:
+  all:
+  - all:
+    - pattern: {context: '({ recursionLimit: $VAL })', selector: pair}
+    - not:
+        any:
+        - pattern: {context: '({ recursionLimit: undefined })', selector: pair}
+        - pattern: {context: '({ recursionLimit: null })', selector: pair}
+        - pattern: {context: '({ recursionLimit: false })', selector: pair}
+        - pattern: {context: '({ recursionLimit: 0 })', selector: pair}
+  - inside:
+      kind: program
+      stopBy: end
+      has: {stopBy: end, kind: import_statement, regex: 'from\s+[''\"](@langchain/core|@langchain/langgraph)(/[^''\"]*)?[''\"]'}

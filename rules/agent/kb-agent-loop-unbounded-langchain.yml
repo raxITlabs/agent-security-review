@@ -1,0 +1,37 @@
+id: scope.kb.agent-loop-unbounded-langchain
+language: python
+severity: info
+message: 'AgentExecutor is instantiated with max_iterations set to None, which disables the default 15-step limit on the execution loop. On subsequent model turns or tool calls, a looping or crafted input can cause the agent to repeat tool invocations indefinitely, exhausting tokens, API credits, and compute availability.
+
+  Architectural fix: Set max_iterations on AgentExecutor to a positive integer bound or omit max_iterations to retain the default limit of 15 steps.'
+metadata:
+  shift: scope
+  component: agent
+  confidence: low
+  framework: langchain
+  references: ['https://github.com/raxITlabs/agent-security-review/blob/main/rules/agent/agent-without-bounded-loop.yml']
+  owasp_agentic: [ASI08]
+  kb:
+    detection_key: agent_loop_unbounded
+    polarity: absent
+    control_ids: [RAX-C-0052]
+    control_activities: [RAX-C-0052.1]
+    pattern_ids: [PAT-0e91e90ab905, PAT-8b6d42e16394]
+    origin: kb-generated
+    generator_version: kb-rules-v14
+rule:
+  all:
+  - all:
+    - {pattern: AgentExecutor($$$ARGS)}
+    - has:
+        field: arguments
+        has:
+          pattern: {context: AgentExecutor(max_iterations=None), selector: keyword_argument}
+  - inside:
+      kind: module
+      stopBy: end
+      has:
+        stopBy: end
+        any:
+        - {kind: import_from_statement, regex: ^from\s+(langchain|langchain_classic|langchain_community|langchain_core|langchain_experimental)(\.|\s)}
+        - {kind: import_statement, regex: '^import\s+(langchain|langchain_classic|langchain_community|langchain_core|langchain_experimental)(\.|\s|,|$)'}

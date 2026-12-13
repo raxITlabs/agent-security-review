@@ -1,0 +1,37 @@
+id: sign.kb.agent-link-without-tls-google-adk
+language: python
+severity: info
+message: 'OpenAPIToolset or configure_ssl_verify_all sets ssl_verify to False, turning off TLS certificate checks for outbound requests. On the next tool call or agent handoff, a network adversary can impersonate the remote endpoint to steal secrets or tamper with tool results.
+
+  Architectural fix: In OpenAPIToolset and configure_ssl_verify_all, stop passing False for ssl_verify so default verification stays active, or set ssl_verify to True or a trusted certificate configuration.'
+metadata:
+  shift: sign
+  component: identity
+  confidence: low
+  framework: google-adk
+  references: ['https://github.com/raxITlabs/agent-security-review/blob/main/rules/config/mcp-server-insecure-transport-config.yml']
+  owasp_agentic: [ASI07]
+  kb:
+    detection_key: agent_link_without_tls
+    polarity: absent
+    control_ids: [RAX-C-0017, RAX-C-0019]
+    control_activities: [B008.2, B010.1]
+    pattern_ids: []
+    origin: kb-generated
+    generator_version: kb-rules-v14
+rule:
+  all:
+  - any:
+    - all:
+      - {pattern: OpenAPIToolset($$$ARGS)}
+      - has: {kind: keyword_argument, regex: ^ssl_verify\s*=\s*False$, stopBy: end}
+    - {pattern: $OBJ.configure_ssl_verify_all(False)}
+    - {pattern: $OBJ.configure_ssl_verify_all(ssl_verify=False)}
+  - inside:
+      kind: module
+      stopBy: end
+      has:
+        stopBy: end
+        any:
+        - {kind: import_from_statement, regex: ^from\s+(google\.adk)(\.|\s)}
+        - {kind: import_statement, regex: '^import\s+(google\.adk)(\.|\s|,|$)'}

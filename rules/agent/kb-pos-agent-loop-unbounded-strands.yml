@@ -1,0 +1,41 @@
+id: scope.pos.kb.agent-loop-unbounded-strands
+language: python
+severity: info
+message: 'The Swarm constructor explicitly sets max_iterations, which caps the maximum number of node executions within the swarm. When the swarm reaches this limit across agent handoffs and turns, execution stops instead of looping indefinitely and exhausting compute or model resources.
+
+  Architectural fix: Retain an explicit positive max_iterations value on Swarm from strands.multiagent.swarm, and review it alongside max_handoffs, execution_timeout, and node_timeout to keep swarm execution bounded.'
+metadata:
+  shift: scope
+  component: agent
+  confidence: low
+  framework: strands
+  references: ['https://github.com/raxITlabs/agent-security-review/blob/main/rules/agent/agent-without-bounded-loop.yml']
+  owasp_agentic: [ASI08]
+  kb:
+    detection_key: agent_loop_unbounded
+    polarity: present
+    control_ids: [RAX-C-0052]
+    control_activities: [RAX-C-0052.1]
+    pattern_ids: [PAT-8b6d42e16394]
+    origin: kb-generated
+    generator_version: kb-rules-v14
+rule:
+  all:
+  - all:
+    - {pattern: Swarm($$$ARGS)}
+    - has:
+        kind: argument_list
+        has:
+          kind: keyword_argument
+          all:
+          - has: {field: name, regex: ^max_iterations$}
+          - not:
+              has: {field: value, regex: ^(None|0)$}
+  - inside:
+      kind: module
+      stopBy: end
+      has:
+        stopBy: end
+        any:
+        - {kind: import_from_statement, regex: ^from\s+(strands)(\.|\s)}
+        - {kind: import_statement, regex: '^import\s+(strands)(\.|\s|,|$)'}
