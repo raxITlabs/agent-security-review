@@ -54,8 +54,8 @@ def render_count(total, by_component):
 def render_badge(total, by_component):
     # Static shields.io badge — the number is baked in by this script (no live
     # endpoint to 404), so it stays correct the same way the text counts do.
-    url = (f"https://img.shields.io/badge/rules-{total}-000"
-           f"?style=flat-square&labelColor=000")
+    url = (f"https://img.shields.io/badge/rules-{total}-2a48bf"
+           f"?style=flat-square&labelColor=18120c")
     return f'<a href="docs/RULES.md"><img src="{url}" alt="{total} rules"></a>'
 
 

@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" width="960" height="470" role="img" aria-labelledby="t d">
+<title id="t">How the rules are made, and why the scan is deterministic</title>
+<desc id="d">An automated pipeline runs daily: an incident from NVD, MITRE ATLAS, OWASP, arXiv or an advisory becomes a threat pattern in one grammar, is linked to the AI security controls that stop it, and becomes an ast-grep rule generated with a bad and a safe example. A person reviews each daily batch before it merges, and the rules ship in this repo as plain YAML. At scan time there is no model in the loop: your code plus the rule pack go through ast-grep, and every run gives the same findings. Generated rules ship with a bad and a safe example, and CI checks both on every pull request.</desc>
+<path d="M30 29 V22 H610 V29" fill="none" stroke="#2a48bf" stroke-width="1.6" stroke-opacity="0.6" stroke-linejoin="round"/><text x="320.0" y="15" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#2a48bf" text-anchor="middle" letter-spacing="1.4">AUTOMATED PIPELINE  ·  RUNS DAILY</text>
+<path d="M662 29 V22 H778 V29" fill="none" stroke="#18120c" stroke-width="1.6" stroke-opacity="0.6" stroke-linejoin="round"/><text x="720.0" y="15" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#18120c" text-anchor="middle" letter-spacing="1.4">A PERSON</text>
+<path d="M822 29 V22 H938 V29" fill="none" stroke="#6f5236" stroke-width="1.6" stroke-opacity="0.6" stroke-linejoin="round"/><text x="880.0" y="15" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#6f5236" text-anchor="middle" letter-spacing="1.4">THIS REPO</text>
+<line x1="105" y1="74" x2="209" y2="74" stroke="#2a48bf" stroke-width="2.5" stroke-linecap="round"/><polygon points="216,74 207,68.5 207,79.5" fill="#2a48bf"/>
+<line x1="265" y1="74" x2="369" y2="74" stroke="#2a48bf" stroke-width="2.5" stroke-linecap="round"/><polygon points="376,74 367,68.5 367,79.5" fill="#2a48bf"/>
+<line x1="425" y1="74" x2="529" y2="74" stroke="#2a48bf" stroke-width="2.5" stroke-linecap="round"/><polygon points="536,74 527,68.5 527,79.5" fill="#2a48bf"/>
+<line x1="585" y1="74" x2="689" y2="74" stroke="#2a48bf" stroke-width="2.5" stroke-linecap="round"/><polygon points="696,74 687,68.5 687,79.5" fill="#2a48bf"/>
+<line x1="745" y1="74" x2="849" y2="74" stroke="#2a48bf" stroke-width="2.5" stroke-linecap="round"/><polygon points="856,74 847,68.5 847,79.5" fill="#2a48bf"/>
+<circle cx="80" cy="74" r="19" fill="#2a48bf"/>
+<text x="80" y="80" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="800" fill="#ffffff" text-anchor="middle">1</text>
+<text x="80" y="132" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16.5" font-weight="750" fill="#18120c" text-anchor="middle" letter-spacing="-0.2">Incident</text>
+<text x="80" y="156" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="450" fill="#443e38" text-anchor="middle">NVD, MITRE ATLAS,</text>
+<text x="80" y="175" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="450" fill="#443e38" text-anchor="middle">OWASP, arXiv,</text>
+<text x="80" y="194" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="450" fill="#443e38" text-anchor="middle">advisories</text>
+<circle cx="240" cy="74" r="19" fill="#2a48bf"/>
+<text x="240" y="80" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="800" fill="#ffffff" text-anchor="middle">2</text>
+<text x="240" y="132" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16.5" font-weight="750" fill="#18120c" text-anchor="middle" letter-spacing="-0.2">Threat pattern</text>
+<text x="240" y="156" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="450" fill="#443e38" text-anchor="middle">one grammar: source,</text>
+<text x="240" y="175" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="450" fill="#443e38" text-anchor="middle">prerequisite, action,</text>
+<text x="240" y="194" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="450" fill="#443e38" text-anchor="middle">impact, asset</text>
+<circle cx="400" cy="74" r="19" fill="#2a48bf"/>
+<text x="400" y="80" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="800" fill="#ffffff" text-anchor="middle">3</text>
+<text x="400" y="132" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16.5" font-weight="750" fill="#18120c" text-anchor="middle" letter-spacing="-0.2">Controls</text>
+<text x="400" y="156" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="450" fill="#443e38" text-anchor="middle">AI security controls</text>
+<text x="400" y="175" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="450" fill="#443e38" text-anchor="middle">that stop it,</text>
+<text x="400" y="194" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="450" fill="#443e38" text-anchor="middle">linked by id</text>
+<circle cx="560" cy="74" r="19" fill="#2a48bf"/>
+<text x="560" y="80" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="800" fill="#ffffff" text-anchor="middle">4</text>
+<text x="560" y="132" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16.5" font-weight="750" fill="#18120c" text-anchor="middle" letter-spacing="-0.2">ast-grep rule</text>
+<text x="560" y="156" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="450" fill="#443e38" text-anchor="middle">generated with one</text>
+<text x="560" y="175" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="450" fill="#443e38" text-anchor="middle">bad and one safe</text>
+<text x="560" y="194" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="450" fill="#443e38" text-anchor="middle">example</text>
+<circle cx="720" cy="74" r="19" fill="#18120c"/>
+<text x="720" y="80" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="800" fill="#f6f2ee" text-anchor="middle">5</text>
+<text x="720" y="132" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16.5" font-weight="750" fill="#18120c" text-anchor="middle" letter-spacing="-0.2">Human review</text>
+<text x="720" y="156" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="450" fill="#443e38" text-anchor="middle">a person reviews</text>
+<text x="720" y="175" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="450" fill="#443e38" text-anchor="middle">each daily batch</text>
+<text x="720" y="194" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="450" fill="#443e38" text-anchor="middle">before it merges</text>
+<circle cx="880" cy="74" r="25" fill="none" stroke="#2a48bf" stroke-width="2" stroke-opacity="0.45"/>
+<circle cx="880" cy="74" r="19" fill="#2a48bf"/>
+<text x="880" y="80" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="800" fill="#ffffff" text-anchor="middle">6</text>
+<text x="880" y="132" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16.5" font-weight="750" fill="#18120c" text-anchor="middle" letter-spacing="-0.2">Ships here</text>
+<text x="880" y="156" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="450" fill="#443e38" text-anchor="middle">plain YAML rules</text>
+<text x="880" y="175" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="450" fill="#443e38" text-anchor="middle">you can read,</text>
+<text x="880" y="194" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="450" fill="#443e38" text-anchor="middle">diff and run</text>
+<line x1="880" y1="218" x2="880" y2="227" stroke="#2a48bf" stroke-width="2.5" stroke-linecap="round"/><polygon points="880,234 874.5,225 885.5,225" fill="#2a48bf"/>
+<rect x="1" y="236" width="958" height="222" rx="16" fill="#f6f2ee" stroke="#d9d2c7" stroke-width="1.5"/>
+<text x="26" y="272" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="750" fill="#18120c" text-anchor="start" letter-spacing="-0.2">At scan time it is deterministic</text>
+<text x="934" y="272" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="600" fill="#2a48bf" text-anchor="end">no model in the loop</text>
+<rect x="26" y="300" width="170" height="52" rx="12" fill="#faf8f4" stroke="#d9d2c7" stroke-width="1.5"/><text x="111.0" y="323.0" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#18120c" text-anchor="middle">your agent code</text><text x="111.0" y="341.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#6f5236" text-anchor="middle">Python · TypeScript</text>
+<text x="212" y="332" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="600" fill="#6f5236" text-anchor="middle">+</text>
+<rect x="228" y="300" width="150" height="52" rx="12" fill="#faf8f4" stroke="#d9d2c7" stroke-width="1.5"/><text x="303.0" y="323.0" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#18120c" text-anchor="middle">rule pack</text><text x="303.0" y="341.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#6f5236" text-anchor="middle">rules/*.yml</text>
+<line x1="386" y1="326" x2="425" y2="326" stroke="#2a48bf" stroke-width="2.5" stroke-linecap="round"/><polygon points="432,326 423,320.5 423,331.5" fill="#2a48bf"/>
+<rect x="440" y="300" width="150" height="52" rx="12" fill="#2a48bf" stroke="#2a48bf" stroke-width="1.5"/><text x="515.0" y="323.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14.5" font-weight="700" fill="#ffffff" text-anchor="middle">ast-grep</text><text x="515.0" y="341.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#ffffff" text-anchor="middle">syntax tree match</text>
+<line x1="598" y1="326" x2="633" y2="326" stroke="#2a48bf" stroke-width="2.5" stroke-linecap="round"/><polygon points="640,326 631,320.5 631,331.5" fill="#2a48bf"/>
+<text x="652" y="309" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12.5" font-weight="600" fill="#6f5236" text-anchor="start">run 1</text>
+<circle cx="718" cy="304" r="6.5" fill="#a65a3f"/>
+<circle cx="738" cy="304" r="6.5" fill="#a65a3f"/>
+<circle cx="758" cy="304" r="6.5" fill="#a65a3f"/>
+<circle cx="778" cy="304" r="5.5" fill="none" stroke="#2f7a57" stroke-width="2"/>
+<circle cx="798" cy="304" r="5.5" fill="none" stroke="#2f7a57" stroke-width="2"/>
+<text x="652" y="335" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12.5" font-weight="600" fill="#6f5236" text-anchor="start">run 2</text>
+<circle cx="718" cy="330" r="6.5" fill="#a65a3f"/>
+<circle cx="738" cy="330" r="6.5" fill="#a65a3f"/>
+<circle cx="758" cy="330" r="6.5" fill="#a65a3f"/>
+<circle cx="778" cy="330" r="5.5" fill="none" stroke="#2f7a57" stroke-width="2"/>
+<circle cx="798" cy="330" r="5.5" fill="none" stroke="#2f7a57" stroke-width="2"/>
+<text x="652" y="361" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12.5" font-weight="600" fill="#6f5236" text-anchor="start">run 3</text>
+<circle cx="718" cy="356" r="6.5" fill="#a65a3f"/>
+<circle cx="738" cy="356" r="6.5" fill="#a65a3f"/>
+<circle cx="758" cy="356" r="6.5" fill="#a65a3f"/>
+<circle cx="778" cy="356" r="5.5" fill="none" stroke="#2f7a57" stroke-width="2"/>
+<circle cx="798" cy="356" r="5.5" fill="none" stroke="#2f7a57" stroke-width="2"/>
+<path d="M818 298 q6 0 6 8 v24 q0 6 6 6 q-6 0 -6 6 v24 q0 8 -6 8" fill="none" stroke="#6f5236" stroke-width="1.5"/>
+<text x="836" y="325" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#18120c" text-anchor="start">same</text>
+<text x="836" y="343" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#18120c" text-anchor="start">findings</text>
+<line x1="26" y1="396" x2="934" y2="396" stroke="#d9d2c7" stroke-width="1.2"/>
+<text x="26" y="424" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#443e38" text-anchor="start">Same code and same rules give the same findings on every run.</text>
+<text x="26" y="443" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#443e38" text-anchor="start">Generated rules ship with a bad and a safe example, and CI checks both on every pull request.</text>
+<circle cx="760" cy="420" r="6.5" fill="#a65a3f"/>
+<text x="774" y="425" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#6f5236" text-anchor="start">finding</text>
+<circle cx="760" cy="440" r="5.5" fill="none" stroke="#2f7a57" stroke-width="2"/>
+<text x="774" y="445" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#6f5236" text-anchor="start">no finding</text>
+</svg>
